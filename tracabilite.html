@@ -227,25 +227,6 @@
     .card{padding:16px;border-radius:16px}
   }
 
-  /* --- impression : seule la feuille de traçabilité sort --- */
-  #printArea{display:none}
-  @media print{
-    body{background:#fff}
-    .top,.wrap,#toast,#photoView{display:none !important}
-    #printArea{display:block;color:#000;font:12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-    #printArea h1{font-size:19px;margin:0 0 2px}
-    #printArea .sub{color:#333;margin:0 0 14px;font-size:11px}
-    #printArea h2{font-size:13px;margin:16px 0 6px;border-bottom:1.5px solid #000;padding-bottom:3px}
-    #printArea h3{font-size:12px;margin:12px 0 4px}
-    #printArea table{width:100%;border-collapse:collapse;margin-bottom:8px}
-    #printArea th,#printArea td{border:1px solid #999;padding:4px 6px;font-size:11px;text-align:left;vertical-align:top}
-    #printArea th{background:#eee}
-    #printArea .photogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-    #printArea .photocell{break-inside:avoid;font-size:10px}
-    #printArea .photocell img{width:100%;border:1px solid #999;border-radius:4px}
-    #printArea .signature{margin-top:24px;display:flex;justify-content:space-between;font-size:11px}
-    #printArea .signature span{border-top:1px solid #000;padding-top:4px;min-width:180px}
-  }
   #btnMicro.rec{background:#c0392b;border-color:#c0392b;animation:pulseMic 1.2s infinite}
   @keyframes pulseMic{50%{opacity:.7}}
 </style>
@@ -282,7 +263,7 @@
       <button class="small" type="button" data-go="matin">📷 Aller aux photos</button>
     </section>
 
-    <section class="card" id="accAlertesCard">
+    <section class="card">
       <h2>⚠️ Alertes DLC</h2>
       <div id="accAlertes"></div>
     </section>
@@ -665,7 +646,6 @@
   </div>
 </div>
 <div id="toast"></div>
-<div id="printArea"></div>
 
 <script>
 'use strict';
@@ -2215,15 +2195,29 @@ function enregistrerLivraisonHisto(liv){
   save();
   renderHisto();
 }
+/* téléchargement et partage de fichier : un seul code pour tous les PDF et sauvegardes */
+function telechargerFichier(data, nom, type){
+  const blob = data instanceof Blob ? data : new Blob([data], {type});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+/* partage natif du téléphone ; repli sur le téléchargement. Renvoie 'partage', 'annule' ou 'telecharge'. */
+async function partagerFichier(data, nom, type, texte){
+  const fichier = new File([data], nom, {type});
+  if(navigator.canShare && navigator.canShare({files:[fichier]})){
+    try{ await navigator.share({files:[fichier], title: nom, text: texte}); return 'partage'; }
+    catch(e){ return 'annule'; }
+  }
+  telechargerFichier(fichier, nom, type);
+  return 'telecharge';
+}
 async function telechargerLivraison(){
   if(!livraisonSel.length){ toast('Ajoutez au moins un produit'); return; }
   toast('📄 Création du bon de livraison…');
   try{
     const liv = livraisonCourante();
     const bytes = pdfLivraison(liv);
-    const blob = new Blob([bytes], {type:'application/pdf'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomPDFLivraison(liv.date, liv.destination); a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    telechargerFichier(bytes, nomPDFLivraison(liv.date, liv.destination), 'application/pdf');
     enregistrerLivraisonHisto(liv);
     toast('⬇ Bon téléchargé — livraison enregistrée dans l\'historique');
   }catch(e){ toast('⚠️ Création du PDF impossible'); }
@@ -2234,40 +2228,26 @@ async function partagerLivraison(){
   let liv, bytes;
   try{ liv = livraisonCourante(); bytes = pdfLivraison(liv); }catch(e){ toast('⚠️ Création du PDF impossible'); return; }
   enregistrerLivraisonHisto(liv);
-  const nom = nomPDFLivraison(liv.date, liv.destination);
-  const fichier = new File([bytes], nom, {type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{ await navigator.share({files:[fichier], title: nom, text:'Bon de livraison' + (liv.destination?' — '+liv.destination:'')}); toast('📤 Envoyé — livraison enregistrée'); }catch(e){}
-    return;
-  }
-  const blob = new Blob([bytes], {type:'application/pdf'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ Bon téléchargé — livraison enregistrée dans l\'historique');
+  const r = await partagerFichier(bytes, nomPDFLivraison(liv.date, liv.destination), 'application/pdf',
+    'Bon de livraison' + (liv.destination?' — '+liv.destination:''));
+  if(r === 'partage') toast('📤 Envoyé — livraison enregistrée');
+  else if(r === 'telecharge') toast('⬇ Bon téléchargé — livraison enregistrée dans l\'historique');
 }
 /* re-génération d'un bon de livraison enregistré */
 function livraisonHistoVers(d, liv){ return {date: d, destination: liv.destination, lignes: liv.lignes}; }
 function telechargerLivraisonHisto(d, liv){
   try{
     const bytes = pdfLivraison(livraisonHistoVers(d, liv));
-    const blob = new Blob([bytes], {type:'application/pdf'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomPDFLivraison(d, liv.destination); a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    telechargerFichier(bytes, nomPDFLivraison(d, liv.destination), 'application/pdf');
     toast('⬇ Bon de livraison régénéré');
   }catch(e){ toast('⚠️ PDF impossible'); }
 }
 async function partagerLivraisonHisto(d, liv){
   let bytes; try{ bytes = pdfLivraison(livraisonHistoVers(d, liv)); }catch(e){ toast('⚠️ PDF impossible'); return; }
-  const nom = nomPDFLivraison(d, liv.destination);
-  const fichier = new File([bytes], nom, {type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{ await navigator.share({files:[fichier], title: nom, text:'Bon de livraison' + (liv.destination?' — '+liv.destination:'')}); toast('📤 Envoyé'); }catch(e){}
-    return;
-  }
-  const blob = new Blob([bytes], {type:'application/pdf'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ Bon de livraison régénéré');
+  const r = await partagerFichier(bytes, nomPDFLivraison(d, liv.destination), 'application/pdf',
+    'Bon de livraison' + (liv.destination?' — '+liv.destination:''));
+  if(r === 'partage') toast('📤 Envoyé');
+  else if(r === 'telecharge') toast('⬇ Bon de livraison régénéré');
 }
 
 /* =====================================================================
@@ -2625,11 +2605,7 @@ function nomPDF(d){ return 'traçabilité-' + d + '.pdf'; }
 async function telechargerPDF(d){
   toast('📄 Création du PDF…');
   try{
-    const bytes = await pdfRecap(d);
-    const blob = new Blob([bytes], {type:'application/pdf'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = nomPDF(d); a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    telechargerFichier(await pdfRecap(d), nomPDF(d), 'application/pdf');
     toast('⬇ PDF téléchargé');
     driveAutoJour(d);
   }catch(e){ toast('⚠️ Création du PDF impossible'); }
@@ -2640,21 +2616,9 @@ async function partagerPDF(d){
   toast('📄 Préparation du PDF…');
   let bytes;
   try{ bytes = await pdfRecap(d); }catch(e){ toast('⚠️ Création du PDF impossible'); return; }
-  const fichier = new File([bytes], nomPDF(d), {type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{
-      await navigator.share({files:[fichier], title: nomPDF(d), text:'Feuille de traçabilité — ' + dateFr(d)});
-      toast('📤 Envoyé — choisissez « Drive »');
-    }catch(e){ /* partage annulé par l'utilisateur */ }
-    driveAutoJour(d);
-    return;
-  }
-  // navigateur sans partage de fichiers (souvent sur ordinateur) : téléchargement
-  const blob = new Blob([bytes], {type:'application/pdf'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = nomPDF(d); a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ PDF téléchargé — ouvrez-le puis « Enregistrer dans Drive »');
+  const r = await partagerFichier(bytes, nomPDF(d), 'application/pdf', 'Feuille de traçabilité — ' + dateFr(d));
+  if(r === 'partage') toast('📤 Envoyé — choisissez « Drive »');
+  else if(r === 'telecharge') toast('⬇ PDF téléchargé — ouvrez-le puis « Enregistrer dans Drive »');
   driveAutoJour(d);
 }
 
@@ -2979,29 +2943,17 @@ async function donneesSauvegarde(){
   return {app:'tracabilite', version:1, produits, entremetsLib, catalogue, destinations, casesRisque, journal, photos};
 }
 async function exporter(){
-  const blob = new Blob([JSON.stringify(await donneesSauvegarde())], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'tracabilite-' + aujourdhui() + '.json';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  telechargerFichier(JSON.stringify(await donneesSauvegarde()), 'tracabilite-' + aujourdhui() + '.json', 'application/json');
   toast('⬇ Sauvegarde téléchargée');
 }
 async function partagerSauvegarde(){
   toast('📦 Préparation de la sauvegarde…');
-  let blob;
-  try{ blob = new Blob([JSON.stringify(await donneesSauvegarde())], {type:'application/json'}); }
+  let json;
+  try{ json = JSON.stringify(await donneesSauvegarde()); }
   catch(e){ toast('⚠️ Sauvegarde impossible'); return; }
-  const nom = 'tracabilite-' + aujourdhui() + '.json';
-  const fichier = new File([blob], nom, {type:'application/json'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{ await navigator.share({files:[fichier], title: nom, text:'Sauvegarde Traçabilité'}); toast('📤 Sauvegarde partagée'); }
-    catch(e){ /* annulé */ }
-    return;
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ Sauvegarde téléchargée — envoyez le fichier à l\'autre appareil');
+  const r = await partagerFichier(json, 'tracabilite-' + aujourdhui() + '.json', 'application/json', 'Sauvegarde Traçabilité');
+  if(r === 'partage') toast('📤 Sauvegarde partagée');
+  else if(r === 'telecharge') toast('⬇ Sauvegarde téléchargée — envoyez le fichier à l\'autre appareil');
 }
 async function importer(file){
   try{

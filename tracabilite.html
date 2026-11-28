@@ -103,32 +103,6 @@
   button.bigphoto{width:100%;justify-content:center;display:flex;align-items:center;gap:10px;
     font-size:1.05rem;padding:16px}
 
-  /* --- accueil / tableau de bord --- */
-  .hero{background:var(--grad);color:#fff;border-radius:20px;padding:20px 22px;margin-bottom:16px;
-    box-shadow:0 8px 24px rgba(46,139,87,.28)}
-  .hero-date{font-family:var(--serif);font-size:1.35rem;letter-spacing:.04em;text-transform:capitalize}
-  .hero-sub{opacity:.9;font-size:.9rem;margin-top:4px}
-  .hero .lienSync{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.35);min-height:34px;
-    padding:6px 12px;font-size:.82rem;margin-top:8px;box-shadow:none}
-  .hero .lienSync:hover{background:rgba(255,255,255,.28);color:#fff}
-  .progress{height:12px;border-radius:999px;background:var(--zebra);overflow:hidden;border:1px solid var(--grid)}
-  .progress-bar{height:100%;width:0;background:var(--grad);border-radius:999px;transition:width .4s ease}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
-  .kpi{background:var(--zebra);border:1px solid var(--grid);border-radius:14px;padding:12px 14px;cursor:pointer;
-    text-align:left;display:flex;flex-direction:column;gap:2px;min-height:0;font-weight:400;box-shadow:none}
-  .kpi:hover{transform:translateY(-1px)}
-  .kpi b{font-size:1.6rem;color:var(--accent);line-height:1.1}
-  .kpi span{font-size:.8rem;color:var(--ink-2)}
-  .actions-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .actions-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:16px;
-    padding:14px 8px;min-height:84px;font-size:.85rem;text-align:center}
-  .actions-grid button span{font-size:1.6rem;line-height:1}
-  .alerte{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;margin-bottom:8px;
-    border-left:4px solid var(--warn);background:rgba(244,168,20,.10)}
-  .alerte.perime{border-left-color:var(--bad);background:var(--bad-bg)}
-  .alerte .grow{flex:1;min-width:0}
-  .alerte .rowhint{font-size:.8rem;color:var(--ink-2)}
-  .ok-msg{color:var(--accent);font-weight:600;margin:0}
   .dlcBadge{position:absolute;bottom:6px;left:50%;transform:translateX(-50%);font-size:.6rem;font-weight:800;
     padding:2px 7px;border-radius:999px;color:#fff;background:var(--warn);white-space:nowrap;text-transform:uppercase;letter-spacing:.03em}
   .dlcBadge.perime{background:var(--bad)}
@@ -227,25 +201,8 @@
     .card{padding:16px;border-radius:16px}
   }
 
-  /* --- impression : seule la feuille de traçabilité sort --- */
-  #printArea{display:none}
-  @media print{
-    body{background:#fff}
-    .top,.wrap,#toast,#photoView{display:none !important}
-    #printArea{display:block;color:#000;font:12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
-    #printArea h1{font-size:19px;margin:0 0 2px}
-    #printArea .sub{color:#333;margin:0 0 14px;font-size:11px}
-    #printArea h2{font-size:13px;margin:16px 0 6px;border-bottom:1.5px solid #000;padding-bottom:3px}
-    #printArea h3{font-size:12px;margin:12px 0 4px}
-    #printArea table{width:100%;border-collapse:collapse;margin-bottom:8px}
-    #printArea th,#printArea td{border:1px solid #999;padding:4px 6px;font-size:11px;text-align:left;vertical-align:top}
-    #printArea th{background:#eee}
-    #printArea .photogrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-    #printArea .photocell{break-inside:avoid;font-size:10px}
-    #printArea .photocell img{width:100%;border:1px solid #999;border-radius:4px}
-    #printArea .signature{margin-top:24px;display:flex;justify-content:space-between;font-size:11px}
-    #printArea .signature span{border-top:1px solid #000;padding-top:4px;min-width:180px}
-  }
+  #btnMicro.rec{background:#c0392b;border-color:#c0392b;animation:pulseMic 1.2s infinite}
+  @keyframes pulseMic{50%{opacity:.7}}
 </style>
 </head>
 <body>
@@ -253,7 +210,6 @@
 <header class="top">
   <div class="brand"><span class="blogo">📋</span><span class="btxt">TRAÇABILITÉ</span></div>
   <nav class="tabs">
-    <button class="tab" data-tab="accueil" type="button"><span class="ico">🏠</span><span class="lbl">Accueil</span></button>
     <button class="tab" data-tab="matin" type="button"><span class="ico">📷</span><span class="lbl">Matin</span></button>
     <button class="tab" data-tab="production" type="button"><span class="ico">🍳</span><span class="lbl">Production</span></button>
     <button class="tab" data-tab="entremets" type="button"><span class="ico">🍰</span><span class="lbl">Entremets</span></button>
@@ -264,42 +220,6 @@
 </header>
 
 <main class="wrap">
-
-  <!-- ==================== Onglet ACCUEIL (tableau de bord) ==================== -->
-  <section class="panel" data-panel="accueil">
-    <section class="hero">
-      <div class="hero-date" id="accDate"></div>
-      <div class="hero-sub" id="accSub"></div>
-      <div class="hero-sub" id="accSync" hidden></div>
-    </section>
-
-    <section class="card">
-      <h2>📷 Marchandises du matin</h2>
-      <div class="progress"><div class="progress-bar" id="accProg"></div></div>
-      <p class="hint" id="accMatinTxt" style="margin:10px 0 12px"></p>
-      <button class="small" type="button" data-go="matin">📷 Aller aux photos</button>
-    </section>
-
-    <section class="card" id="accAlertesCard">
-      <h2>⚠️ Alertes DLC</h2>
-      <div id="accAlertes"></div>
-    </section>
-
-    <section class="card">
-      <h2>🧾 Aujourd'hui</h2>
-      <div class="kpis" id="accKpis"></div>
-    </section>
-
-    <section class="card">
-      <h2>⚡ Actions rapides</h2>
-      <div class="actions-grid">
-        <button type="button" data-go="production"><span>🍳</span>Nouvelle production</button>
-        <button type="button" data-go="entremets"><span>🍰</span>Monter un entremets</button>
-        <button type="button" data-go="livraison"><span>🚚</span>Nouvelle livraison</button>
-        <button type="button" id="accFeuille"><span>📄</span>Feuille du jour (PDF)</button>
-      </div>
-    </section>
-  </section>
 
   <!-- ==================== Onglet PHOTOS DU MATIN ==================== -->
   <section class="panel" data-panel="matin">
@@ -350,6 +270,26 @@
 
   <!-- ==================== Onglet PRODUCTION ==================== -->
   <section class="panel" data-panel="production">
+    <section class="card" id="dicteeCard">
+      <h2>🎤 Dicter ma journée</h2>
+      <p class="hint">Appuyez sur le micro et dites ce que vous avez fait, par exemple : « ce matin j'ai fait un tiramisu, de la
+         crème pâtissière à 10 heures, puis des quiches lorraine ». L'appli range chaque produit et retrouve sa composition.
+         Vous pouvez aussi utiliser le micro du clavier du téléphone.</p>
+      <div class="recipe-actions" style="margin-top:0">
+        <button class="primary" id="btnMicro" type="button">🎤 Dicter</button>
+        <button class="small" id="btnAnalyserDictee" type="button">🔎 Analyser le texte</button>
+        <button class="ghost" id="btnEffacerDictee" type="button" title="Effacer la dictée">✕</button>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <textarea id="dicteeTexte" placeholder="Votre dictée apparaît ici — vous pouvez la corriger au clavier."></textarea>
+      </div>
+      <p class="footnote" id="dicteeInfo" style="margin:6px 0 0"></p>
+      <div id="dicteeLignes"></div>
+      <div class="recipe-actions" id="dicteeActions" hidden>
+        <button class="primary" id="btnEnregistrerDictee" type="button">✅ Enregistrer les productions cochées</button>
+      </div>
+    </section>
+
     <section class="card">
       <h2>🍳 Production du jour</h2>
       <p class="hint">Indiquez le produit réalisé : s'il est déjà connu, sa composition apparaît toute seule.
@@ -643,7 +583,6 @@
   </div>
 </div>
 <div id="toast"></div>
-<div id="printArea"></div>
 
 <script>
 'use strict';
@@ -767,80 +706,6 @@ function libelleDLC(iso, ref){
   return 'DLC dans ' + n + ' j';
 }
 
-/* =====================================================================
-   ONGLET 🏠 ACCUEIL — tableau de bord du jour
-===================================================================== */
-function renderAccueil(){
-  if(!el('accDate')) return;
-  const t = aujourdhui();
-  el('accDate').textContent = dateFr(t);
-  const j = journal[t] || {photos:[], productions:[]};
-  const src = (j.photos||[]).length ? null : dernierJourAvecPhotos(t);
-  const photos = photosEffectives(t);
-
-  /* progression des marchandises du matin */
-  const faites = casesRisque.filter(c=>photoPourCase(c, photos)).length, total = casesRisque.length;
-  el('accProg').style.width = (total ? Math.round(faites * 100 / total) : 0) + '%';
-  el('accMatinTxt').textContent = faites + ' / ' + total + ' produits à risque photographiés' +
-    (src ? ' — photos reprises du ' + new Date(src + 'T12:00:00').toLocaleDateString('fr-FR') : '') + '.';
-  el('accSub').textContent = total && faites === total ? '✅ Marchandises du matin à jour'
-    : '📷 ' + (total - faites) + ' marchandise' + (total - faites > 1 ? 's' : '') + ' à photographier';
-
-  /* alertes DLC : marchandises en cours + productions récentes */
-  const alertes = [];
-  for(const p of photos){
-    const e = etatDLC(p.dlc, t);
-    if(e) alertes.push({e, titre: '📦 ' + (p.nom || 'Marchandise'), detail: (p.lot ? 'lot ' + p.lot + ' · ' : '') + libelleDLC(p.dlc, t), go: 'matin'});
-  }
-  const min = ilya(10);
-  for(const d of Object.keys(journal)){
-    if(d < min) continue;
-    for(const pr of (journal[d].productions || [])){
-      const e = etatDLC(pr.dlc, t);
-      if(!e || joursRestants(pr.dlc, t) < -3) continue;   // au-delà de 3 jours : déjà écoulé, on n'alerte plus
-      alertes.push({e, titre: (pr.composants ? '🍰 ' : '🍳 ') + pr.nom,
-        detail: 'fabriqué le ' + new Date(d + 'T12:00:00').toLocaleDateString('fr-FR') + ' · ' + libelleDLC(pr.dlc, t),
-        go: pr.composants ? 'entremets' : 'production'});
-    }
-  }
-  alertes.sort((a,b)=>(a.e === 'perime' ? 0 : 1) - (b.e === 'perime' ? 0 : 1));
-  const box = el('accAlertes');
-  box.innerHTML = alertes.length ? '' : '<p class="ok-msg">✅ Aucune DLC dépassée ni proche.</p>';
-  for(const a of alertes){
-    const r = document.createElement('div'); r.className = 'alerte' + (a.e === 'perime' ? ' perime' : '');
-    r.innerHTML = `<div class="grow"><strong>${esc(a.titre)}</strong><div class="rowhint">${esc(a.detail)}</div></div>`;
-    r.style.cursor = 'pointer';
-    r.addEventListener('click', ()=>activerOnglet(a.go));
-    box.appendChild(r);
-  }
-
-  /* indicateurs du jour (cliquables) */
-  const prods = (j.productions || []).filter(p=>!p.composants), ents = (j.productions || []).filter(p=>p.composants);
-  const livs = j.livraisons || [], refr = prods.filter(p=>p.refroidissement).length;
-  const kpis = [[prods.length, 'production' + (prods.length > 1 ? 's' : ''), 'production'],
-                [ents.length, 'entremets', 'entremets'],
-                [livs.length, 'livraison' + (livs.length > 1 ? 's' : ''), 'livraison'],
-                [refr, 'refroidissement' + (refr > 1 ? 's' : '') + ' cellule', 'production']];
-  const kb = el('accKpis'); kb.innerHTML = '';
-  for(const [n, lbl, go] of kpis){
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'kpi';
-    b.innerHTML = '<b>' + n + '</b><span>' + esc(lbl) + '</span>';
-    b.addEventListener('click', ()=>activerOnglet(go));
-    kb.appendChild(b);
-  }
-
-  /* synchro pas encore activée : raccourci vers le réglage */
-  const as = el('accSync');
-  if(!syncActive()){
-    as.hidden = false;
-    as.innerHTML = '<button type="button" class="lienSync">🔄 Relier mes appareils (mêmes données partout) →</button>';
-    as.querySelector('button').addEventListener('click', ()=>{
-      activerOnglet('historique');
-      setTimeout(()=>el('syncCard').scrollIntoView({behavior:'smooth', block:'start'}), 300);
-    });
-  }
-}
-
 /* ---- photos (IndexedDB) ---- */
 let photoCache = {};
 let idbP = null;
@@ -923,9 +788,9 @@ function supprimerPhoto(id){
   j.photos = j.photos.filter(x=>x.id!==id);
   save();
   el('photoView').hidden = true; photoVueId = null;
-  renderPhotos(); renderLiens(); renderAccueil();
+  renderPhotos(); renderLiens();
   annulable('🗑 Photo supprimée',
-    ()=>{ jour(d).photos = avant; save(); renderPhotos(); renderLiens(); renderAccueil(); },
+    ()=>{ jour(d).photos = avant; save(); renderPhotos(); renderLiens(); },
     ()=>{ if(!photoUtiliseeAilleurs(id, null)){ photoDel(id); delete photoCache[id]; } });   // blob effacé seulement s'il ne sert plus
 }
 
@@ -1664,13 +1529,173 @@ function renderProdJour(){
     bDel.addEventListener('click', ()=>{
       const j = jour(d), avant = j.productions.slice();
       j.productions = j.productions.filter(x=>x.id!==pr.id);
-      save(); renderProdJour(); renderHisto(); renderAccueil();
+      save(); renderProdJour(); renderHisto();
       annulable('🗑 « ' + pr.nom + ' » supprimée',
-        ()=>{ jour(d).productions = avant; save(); renderProdJour(); renderHisto(); renderAccueil(); });
+        ()=>{ jour(d).productions = avant; save(); renderProdJour(); renderHisto(); });
     });
     row.appendChild(bDel);
     box.appendChild(row);
   }
+}
+
+/* =====================================================================
+   🎤 DICTÉE DE LA JOURNÉE — on dit ce qu'on a fait, l'appli range chaque
+   produit (composition retrouvée, DLC calculée, liens avec les photos du
+   matin) puis l'enregistre après une relecture rapide.
+===================================================================== */
+function majusculeInitiale(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function parserDictee(texte){
+  let t = String(texte||'').replace(/\s+/g,' ').trim();
+  if(!t) return [];
+  t = t.replace(/\b(euh+|ben|bon|alors|donc|aujourd'hui|ce matin|cet après-midi|ce midi|hier)\b/gi,' ');
+  const morceaux = t.split(/[,.;\n]+|\s+(?:et puis|puis|ensuite|après|ainsi que|et|plus)\s+/i);
+  const res = [];
+  for(let s of morceaux){
+    if(!s) continue;
+    s = s.replace(/\s+/g,' ').trim();
+    if(!s) continue;
+    let heure = '';
+    const mh = s.match(/(?:à|vers)\s*(\d{1,2})\s*(?:heures?|h)\s*(\d{2})?/i);
+    if(mh){
+      heure = String(Math.min(23, parseInt(mh[1],10))).padStart(2,'0') + ':' + (mh[2] || '00');
+      s = s.replace(mh[0],' ');
+    }
+    const congel = /cong[ée]l|surgel/i.test(s);
+    const refroid = /cellule|refroidi|refroidissement/i.test(s);
+    s = s.replace(/(?:au|en|dans le|dans la)\s*(?:cong[ée]lateur|cong[ée]lo|cellule(?: de refroidissement)?)/gi,' ')
+         .replace(/\b(?:refroidi(?:e|s)?|refroidissement|cong[ée]lat(?:eur)?|surgel[ée]?s?)\b/gi,' ');
+    s = s.replace(/\s+/g,' ').trim();
+    s = s.replace(/^(?:(?:j'ai|j’ai|on a|nous avons|il y a eu|il y a|je me suis occup[ée] de|aussi|également|déjà)\s*)+/i,'')
+         .replace(/^(?:(?:fait|préparé|produit|réalisé|cuit|monté|montée|fabriqué|sorti|mis en place|lancé)\s*)+/i,'')
+         .replace(/^(?:(?:du|de la|des|de|une|un|le|la|les)\s+|(?:de l|d|l)['’]\s*)+/i,'')
+         .replace(/\s+/g,' ').trim();
+    if(s.length < 3) continue;
+    res.push({nom: majusculeInitiale(s), heure, congel, refroid});
+  }
+  return res;
+}
+function resoudreProduitDicte(nom){
+  const k = norm(nom);
+  let p = produitParNom(nom);
+  if(!p && k.length >= 4){
+    p = produits.find(x=>{ const n = norm(x.nom); return n.length >= 4 && (n.includes(k) || k.includes(n)); }) || null;
+  }
+  return p;
+}
+let dicteeRows = [];
+function analyserDictee(){
+  const items = parserDictee(el('dicteeTexte').value);
+  dicteeRows = items.map(it=>{
+    const p = resoudreProduitDicte(it.nom);
+    const nom = p ? p.nom : it.nom;
+    const n = norm(nom);
+    let compo = p ? p.ingredients.slice() : (trouverCompoClassique(nom) || []);
+    let heure = it.heure, refroid = it.refroid, congel = it.congel;
+    if(n.includes('patissiere')){ refroid = true; if(!heure) heure = '10:00'; }
+    if(n.includes('glace') || n.includes('sorbet')) congel = true;
+    return {id: uid('dc'), coche: true, nom, compo, heure, refroid, congel,
+            mois: (n.includes('glace') || n.includes('sorbet')) ? '12' : '3',
+            etat: p ? 'connu' : (compo.length ? 'classique' : 'inconnu')};
+  });
+  el('dicteeInfo').textContent = dicteeRows.length
+    ? dicteeRows.length + ' produit' + (dicteeRows.length>1?'s':'') + ' repéré' + (dicteeRows.length>1?'s':'') + ' — vérifiez, corrigez si besoin, puis enregistrez.'
+    : 'Aucun produit repéré : dites par exemple « j\'ai fait un tiramisu et des quiches ».';
+  renderDicteeRows();
+}
+function renderDicteeRows(){
+  const box = el('dicteeLignes');
+  box.innerHTML = '';
+  el('dicteeActions').hidden = dicteeRows.length === 0;
+  for(const r of dicteeRows){
+    const row = document.createElement('div'); row.className = 'itemrow'; row.style.cssText = 'flex-wrap:wrap;gap:8px;align-items:flex-start';
+    const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = r.coche; chk.style.marginTop = '10px';
+    chk.addEventListener('change', ()=>{ r.coche = chk.checked; });
+    const bloc = document.createElement('div'); bloc.className = 'grow'; bloc.style.minWidth = '220px';
+    const nom = document.createElement('input'); nom.type = 'text'; nom.value = r.nom; nom.style.fontWeight = '700';
+    nom.addEventListener('change', ()=>{ r.nom = nom.value.trim(); });
+    const hint = document.createElement('div'); hint.className = 'rowhint';
+    hint.textContent = r.etat==='connu' ? '✅ Produit connu — composition retrouvée'
+      : r.etat==='classique' ? '💡 Composition classique proposée — à vérifier'
+      : '✏️ Nouveau produit — saisissez sa composition (un ingrédient par ligne)';
+    const compo = document.createElement('textarea'); compo.value = r.compo.join('\n'); compo.rows = 3; compo.style.marginTop = '6px';
+    compo.placeholder = 'Un ingrédient par ligne';
+    compo.addEventListener('input', ()=>{ r.compo = compo.value.split('\n').map(s=>s.trim()).filter(Boolean); });
+    const opts = document.createElement('div'); opts.className = 'toolbar'; opts.style.cssText = 'margin-top:6px;gap:8px';
+    const h = document.createElement('input'); h.type = 'time'; h.value = r.heure; h.style.width = '120px';
+    h.addEventListener('change', ()=>{ r.heure = h.value; });
+    const sel = document.createElement('select');
+    sel.innerHTML = '<option value="frigo">❄️ Frigo (J+3)</option><option value="congel">🧊 Congélateur</option>';
+    sel.value = r.congel ? 'congel' : 'frigo';
+    sel.addEventListener('change', ()=>{ r.congel = sel.value === 'congel'; });
+    const lab = document.createElement('label'); lab.style.cssText = 'display:flex;align-items:center;gap:6px;font-weight:600';
+    const rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = r.refroid;
+    rc.addEventListener('change', ()=>{ r.refroid = rc.checked; });
+    lab.append(rc, document.createTextNode('Refroidi en cellule'));
+    opts.append(h, sel, lab);
+    bloc.append(nom, hint, compo, opts);
+    const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = '✕'; del.title = 'Retirer';
+    del.addEventListener('click', ()=>{ dicteeRows = dicteeRows.filter(x=>x!==r); renderDicteeRows(); });
+    row.append(chk, bloc, del);
+    box.appendChild(row);
+  }
+}
+async function enregistrerDictee(){
+  const d = jourProd();
+  const aFaire = dicteeRows.filter(r=>r.coche);
+  if(!aFaire.length){ toast('Cochez au moins un produit'); return; }
+  const incomplets = aFaire.filter(r=>!r.nom || !r.compo.length);
+  const ok = aFaire.filter(r=>r.nom && r.compo.length);
+  if(!ok.length){ toast('Ajoutez la composition des produits (un ingrédient par ligne)'); return; }
+  await chargerPhotosJour(d);
+  materialiser(d);
+  const photos = photosEffectives(d).filter(p=>p.nom || p.lot || photoCache[p.id]);
+  for(const r of ok){
+    const produit = upsertProduit(r.nom, r.compo);
+    jour(d).productions.push({
+      id: uid('pd'), heure: r.heure || heureNow(), produitId: produit.id, nom: produit.nom,
+      conservation: r.congel ? 'congel' : 'frigo', dlc: calcDLC(d, r.congel ? 'congel' : 'frigo', r.mois),
+      refroidissement: r.refroid ? '+4 °C en moins de 2 h en cellule' : '',
+      ingredients: r.compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; })
+    });
+  }
+  save();
+  dicteeRows = dicteeRows.filter(r=>!ok.includes(r));
+  if(!dicteeRows.length) el('dicteeTexte').value = '';
+  renderDicteeRows(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
+  el('dicteeInfo').textContent = incomplets.length
+    ? incomplets.length + ' produit' + (incomplets.length>1?'s':'') + ' sans composition : à compléter puis enregistrer.' : '';
+  toast('✅ ' + ok.length + ' production' + (ok.length>1?'s':'') + ' enregistrée' + (ok.length>1?'s':'') + ' pour le ' + dateCourt(d));
+  driveAutoJour(d);
+}
+/* reconnaissance vocale du navigateur (Chrome / Safari), en français */
+let reco = null, recoActive = false;
+function basculerMicro(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast('Dictée non disponible ici : utilisez le micro du clavier du téléphone'); el('dicteeTexte').focus(); return; }
+  if(recoActive){ recoActive = false; try{ reco.stop(); }catch(e){} return; }
+  reco = new SR();
+  reco.lang = 'fr-FR'; reco.continuous = true; reco.interimResults = true;
+  const zone = el('dicteeTexte');
+  let base = zone.value ? zone.value.trim() + ' ' : '';
+  reco.onresult = ev=>{
+    let final = '', interim = '';
+    for(let i=0;i<ev.results.length;i++){
+      const tr = ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) final += tr + ' '; else interim += tr;
+    }
+    zone.value = (base + final + interim).trim();
+  };
+  reco.onerror = ev=>{
+    if(ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
+      recoActive = false; toast('Micro refusé : autorisez-le dans les réglages du navigateur');
+    }
+  };
+  reco.onend = ()=>{
+    if(recoActive){ base = zone.value ? zone.value.trim() + ' ' : ''; try{ reco.start(); }catch(e){ recoActive = false; } }
+    if(!recoActive){ el('btnMicro').textContent = '🎤 Dicter'; el('btnMicro').classList.remove('rec'); if(zone.value.trim()) analyserDictee(); }
+  };
+  try{ reco.start(); recoActive = true; el('btnMicro').textContent = '⏹ Terminer la dictée'; el('btnMicro').classList.add('rec'); }
+  catch(e){ toast('Impossible de démarrer le micro'); }
 }
 
 /* =====================================================================
@@ -1797,9 +1822,9 @@ function renderEntremetsJour(){
     bDel.addEventListener('click', ()=>{
       const j = jour(d), avant = j.productions.slice();
       j.productions = j.productions.filter(x=>x.id!==pr.id);
-      save(); renderEntremetsJour(); renderHisto(); renderAccueil();
+      save(); renderEntremetsJour(); renderHisto();
       annulable('🗑 Entremets « ' + pr.nom + ' » supprimé',
-        ()=>{ jour(d).productions = avant; save(); renderEntremetsJour(); renderHisto(); renderAccueil(); });
+        ()=>{ jour(d).productions = avant; save(); renderEntremetsJour(); renderHisto(); });
     });
     row.appendChild(bDel);
     box.appendChild(row);
@@ -2033,15 +2058,29 @@ function enregistrerLivraisonHisto(liv){
   save();
   renderHisto();
 }
+/* téléchargement et partage de fichier : un seul code pour tous les PDF et sauvegardes */
+function telechargerFichier(data, nom, type){
+  const blob = data instanceof Blob ? data : new Blob([data], {type});
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+}
+/* partage natif du téléphone ; repli sur le téléchargement. Renvoie 'partage', 'annule' ou 'telecharge'. */
+async function partagerFichier(data, nom, type, texte){
+  const fichier = new File([data], nom, {type});
+  if(navigator.canShare && navigator.canShare({files:[fichier]})){
+    try{ await navigator.share({files:[fichier], title: nom, text: texte}); return 'partage'; }
+    catch(e){ return 'annule'; }
+  }
+  telechargerFichier(fichier, nom, type);
+  return 'telecharge';
+}
 async function telechargerLivraison(){
   if(!livraisonSel.length){ toast('Ajoutez au moins un produit'); return; }
   toast('📄 Création du bon de livraison…');
   try{
     const liv = livraisonCourante();
     const bytes = pdfLivraison(liv);
-    const blob = new Blob([bytes], {type:'application/pdf'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomPDFLivraison(liv.date, liv.destination); a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    telechargerFichier(bytes, nomPDFLivraison(liv.date, liv.destination), 'application/pdf');
     enregistrerLivraisonHisto(liv);
     toast('⬇ Bon téléchargé — livraison enregistrée dans l\'historique');
   }catch(e){ toast('⚠️ Création du PDF impossible'); }
@@ -2052,40 +2091,26 @@ async function partagerLivraison(){
   let liv, bytes;
   try{ liv = livraisonCourante(); bytes = pdfLivraison(liv); }catch(e){ toast('⚠️ Création du PDF impossible'); return; }
   enregistrerLivraisonHisto(liv);
-  const nom = nomPDFLivraison(liv.date, liv.destination);
-  const fichier = new File([bytes], nom, {type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{ await navigator.share({files:[fichier], title: nom, text:'Bon de livraison' + (liv.destination?' — '+liv.destination:'')}); toast('📤 Envoyé — livraison enregistrée'); }catch(e){}
-    return;
-  }
-  const blob = new Blob([bytes], {type:'application/pdf'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ Bon téléchargé — livraison enregistrée dans l\'historique');
+  const r = await partagerFichier(bytes, nomPDFLivraison(liv.date, liv.destination), 'application/pdf',
+    'Bon de livraison' + (liv.destination?' — '+liv.destination:''));
+  if(r === 'partage') toast('📤 Envoyé — livraison enregistrée');
+  else if(r === 'telecharge') toast('⬇ Bon téléchargé — livraison enregistrée dans l\'historique');
 }
 /* re-génération d'un bon de livraison enregistré */
 function livraisonHistoVers(d, liv){ return {date: d, destination: liv.destination, lignes: liv.lignes}; }
 function telechargerLivraisonHisto(d, liv){
   try{
     const bytes = pdfLivraison(livraisonHistoVers(d, liv));
-    const blob = new Blob([bytes], {type:'application/pdf'});
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nomPDFLivraison(d, liv.destination); a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    telechargerFichier(bytes, nomPDFLivraison(d, liv.destination), 'application/pdf');
     toast('⬇ Bon de livraison régénéré');
   }catch(e){ toast('⚠️ PDF impossible'); }
 }
 async function partagerLivraisonHisto(d, liv){
   let bytes; try{ bytes = pdfLivraison(livraisonHistoVers(d, liv)); }catch(e){ toast('⚠️ PDF impossible'); return; }
-  const nom = nomPDFLivraison(d, liv.destination);
-  const fichier = new File([bytes], nom, {type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{ await navigator.share({files:[fichier], title: nom, text:'Bon de livraison' + (liv.destination?' — '+liv.destination:'')}); toast('📤 Envoyé'); }catch(e){}
-    return;
-  }
-  const blob = new Blob([bytes], {type:'application/pdf'});
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ Bon de livraison régénéré');
+  const r = await partagerFichier(bytes, nomPDFLivraison(d, liv.destination), 'application/pdf',
+    'Bon de livraison' + (liv.destination?' — '+liv.destination:''));
+  if(r === 'partage') toast('📤 Envoyé');
+  else if(r === 'telecharge') toast('⬇ Bon de livraison régénéré');
 }
 
 /* =====================================================================
@@ -2215,9 +2240,9 @@ function renderHisto(){
       bLD.addEventListener('click', ()=>{
         const avant = j.livraisons.slice();
         j.livraisons = j.livraisons.filter(x=>x.id!==liv.id);
-        save(); renderHisto(); renderAccueil();
+        save(); renderHisto();
         annulable('🗑 Livraison ' + (liv.destination||'') + ' supprimée',
-          ()=>{ j.livraisons = avant; save(); renderHisto(); renderAccueil(); });
+          ()=>{ j.livraisons = avant; save(); renderHisto(); });
       });
       lr.appendChild(bLD);
       box.appendChild(lr);
@@ -2443,11 +2468,7 @@ function nomPDF(d){ return 'traçabilité-' + d + '.pdf'; }
 async function telechargerPDF(d){
   toast('📄 Création du PDF…');
   try{
-    const bytes = await pdfRecap(d);
-    const blob = new Blob([bytes], {type:'application/pdf'});
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob); a.download = nomPDF(d); a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+    telechargerFichier(await pdfRecap(d), nomPDF(d), 'application/pdf');
     toast('⬇ PDF téléchargé');
     driveAutoJour(d);
   }catch(e){ toast('⚠️ Création du PDF impossible'); }
@@ -2458,21 +2479,9 @@ async function partagerPDF(d){
   toast('📄 Préparation du PDF…');
   let bytes;
   try{ bytes = await pdfRecap(d); }catch(e){ toast('⚠️ Création du PDF impossible'); return; }
-  const fichier = new File([bytes], nomPDF(d), {type:'application/pdf'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{
-      await navigator.share({files:[fichier], title: nomPDF(d), text:'Feuille de traçabilité — ' + dateFr(d)});
-      toast('📤 Envoyé — choisissez « Drive »');
-    }catch(e){ /* partage annulé par l'utilisateur */ }
-    driveAutoJour(d);
-    return;
-  }
-  // navigateur sans partage de fichiers (souvent sur ordinateur) : téléchargement
-  const blob = new Blob([bytes], {type:'application/pdf'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = nomPDF(d); a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ PDF téléchargé — ouvrez-le puis « Enregistrer dans Drive »');
+  const r = await partagerFichier(bytes, nomPDF(d), 'application/pdf', 'Feuille de traçabilité — ' + dateFr(d));
+  if(r === 'partage') toast('📤 Envoyé — choisissez « Drive »');
+  else if(r === 'telecharge') toast('⬇ PDF téléchargé — ouvrez-le puis « Enregistrer dans Drive »');
   driveAutoJour(d);
 }
 
@@ -2676,8 +2685,6 @@ function syncActive(){ return !!(driveCfg.sync && driveCfg.url && driveCfg.url.i
 function syncStatut(msg, err){
   const s = el('syncStatus');
   if(s) s.innerHTML = err ? '<strong style="color:var(--bad)">✗ ' + esc(msg) + '</strong>' : esc(msg);
-  const a = el('accSync');
-  if(a){ a.hidden = !syncActive(); a.textContent = (err ? '⚠️ ' : '') + msg; }
 }
 function planifierSync(){
   if(syncApplication || !syncActive()) return;
@@ -2797,29 +2804,17 @@ async function donneesSauvegarde(){
   return {app:'tracabilite', version:1, produits, entremetsLib, catalogue, destinations, casesRisque, journal, photos};
 }
 async function exporter(){
-  const blob = new Blob([JSON.stringify(await donneesSauvegarde())], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'tracabilite-' + aujourdhui() + '.json';
-  a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
+  telechargerFichier(JSON.stringify(await donneesSauvegarde()), 'tracabilite-' + aujourdhui() + '.json', 'application/json');
   toast('⬇ Sauvegarde téléchargée');
 }
 async function partagerSauvegarde(){
   toast('📦 Préparation de la sauvegarde…');
-  let blob;
-  try{ blob = new Blob([JSON.stringify(await donneesSauvegarde())], {type:'application/json'}); }
+  let json;
+  try{ json = JSON.stringify(await donneesSauvegarde()); }
   catch(e){ toast('⚠️ Sauvegarde impossible'); return; }
-  const nom = 'tracabilite-' + aujourdhui() + '.json';
-  const fichier = new File([blob], nom, {type:'application/json'});
-  if(navigator.canShare && navigator.canShare({files:[fichier]})){
-    try{ await navigator.share({files:[fichier], title: nom, text:'Sauvegarde Traçabilité'}); toast('📤 Sauvegarde partagée'); }
-    catch(e){ /* annulé */ }
-    return;
-  }
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nom; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href), 5000);
-  toast('⬇ Sauvegarde téléchargée — envoyez le fichier à l\'autre appareil');
+  const r = await partagerFichier(json, 'tracabilite-' + aujourdhui() + '.json', 'application/json', 'Sauvegarde Traçabilité');
+  if(r === 'partage') toast('📤 Sauvegarde partagée');
+  else if(r === 'telecharge') toast('⬇ Sauvegarde téléchargée — envoyez le fichier à l\'autre appareil');
 }
 async function importer(file){
   try{
@@ -2855,14 +2850,12 @@ function activerOnglet(id){
   try{ window.scrollTo({top:0, behavior:'smooth'}); }catch(e){ window.scrollTo(0,0); }
   if(id==='entremets'){ renderSelComposant(); renderEntremetsJour(); }   // rafraîchit les produits récents
   if(id==='livraison'){ renderSelLivraison(); }
-  if(id==='accueil'){ renderAccueil(); }
   try{ localStorage.setItem('trac_tab', id); }catch(e){}
 }
 function renderTout(){
   renderPhotos(); renderDlProduits(); renderLiens(); renderProdJour(); renderProduits(); renderHisto();
   renderSelComposant(); renderDlEntremets(); renderComposants(); renderEntremetsJour();
   renderSelLivraison(); renderLivraison();
-  renderAccueil();
 }
 
 document.addEventListener('DOMContentLoaded', async ()=>{
@@ -2873,14 +2866,10 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   el('jourLivraison').value = aujourdhui();
 
   document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>activerOnglet(t.dataset.tab)));
-  let tab0 = 'accueil';
-  try{ tab0 = localStorage.getItem('trac_tab') || 'accueil'; }catch(e){}
-  if(!document.querySelector('.panel[data-panel="' + tab0 + '"]')) tab0 = 'accueil';   // onglet supprimé entre-temps
+  let tab0 = 'matin';
+  try{ tab0 = localStorage.getItem('trac_tab') || 'matin'; }catch(e){}
+  if(!document.querySelector('.panel[data-panel="' + tab0 + '"]')) tab0 = 'matin';   // onglet supprimé entre-temps
   activerOnglet(tab0);
-
-  /* accueil : raccourcis vers les onglets + feuille du jour */
-  document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click', ()=>activerOnglet(b.dataset.go)));
-  el('accFeuille').addEventListener('click', ()=>telechargerPDF(aujourdhui()));
 
   /* photos du matin */
   el('casesTexte').value = casesRisque.join('\n');
@@ -2943,6 +2932,10 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   el('selConserv').addEventListener('change', majDLC);
   el('selCongelMois').addEventListener('change', majDLC);
   el('btnEnregistrerProd').addEventListener('click', enregistrerProduction);
+  el('btnMicro').addEventListener('click', basculerMicro);
+  el('btnAnalyserDictee').addEventListener('click', analyserDictee);
+  el('btnEnregistrerDictee').addEventListener('click', enregistrerDictee);
+  el('btnEffacerDictee').addEventListener('click', ()=>{ el('dicteeTexte').value=''; dicteeRows=[]; el('dicteeInfo').textContent=''; renderDicteeRows(); });
   majDLC();
 
   /* entremets */

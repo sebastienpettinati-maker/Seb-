@@ -246,6 +246,8 @@
     #printArea .signature{margin-top:24px;display:flex;justify-content:space-between;font-size:11px}
     #printArea .signature span{border-top:1px solid #000;padding-top:4px;min-width:180px}
   }
+  #btnMicro.rec{background:#c0392b;border-color:#c0392b;animation:pulseMic 1.2s infinite}
+  @keyframes pulseMic{50%{opacity:.7}}
 </style>
 </head>
 <body>
@@ -350,6 +352,26 @@
 
   <!-- ==================== Onglet PRODUCTION ==================== -->
   <section class="panel" data-panel="production">
+    <section class="card" id="dicteeCard">
+      <h2>🎤 Dicter ma journée</h2>
+      <p class="hint">Appuyez sur le micro et dites ce que vous avez fait, par exemple : « ce matin j'ai fait un tiramisu, de la
+         crème pâtissière à 10 heures, puis des quiches lorraine ». L'appli range chaque produit et retrouve sa composition.
+         Vous pouvez aussi utiliser le micro du clavier du téléphone.</p>
+      <div class="recipe-actions" style="margin-top:0">
+        <button class="primary" id="btnMicro" type="button">🎤 Dicter</button>
+        <button class="small" id="btnAnalyserDictee" type="button">🔎 Analyser le texte</button>
+        <button class="ghost" id="btnEffacerDictee" type="button" title="Effacer la dictée">✕</button>
+      </div>
+      <div class="field" style="margin-top:12px">
+        <textarea id="dicteeTexte" placeholder="Votre dictée apparaît ici — vous pouvez la corriger au clavier."></textarea>
+      </div>
+      <p class="footnote" id="dicteeInfo" style="margin:6px 0 0"></p>
+      <div id="dicteeLignes"></div>
+      <div class="recipe-actions" id="dicteeActions" hidden>
+        <button class="primary" id="btnEnregistrerDictee" type="button">✅ Enregistrer les productions cochées</button>
+      </div>
+    </section>
+
     <section class="card">
       <h2>🍳 Production du jour</h2>
       <p class="hint">Indiquez le produit réalisé : s'il est déjà connu, sa composition apparaît toute seule.
@@ -1674,6 +1696,166 @@ function renderProdJour(){
 }
 
 /* =====================================================================
+   🎤 DICTÉE DE LA JOURNÉE — on dit ce qu'on a fait, l'appli range chaque
+   produit (composition retrouvée, DLC calculée, liens avec les photos du
+   matin) puis l'enregistre après une relecture rapide.
+===================================================================== */
+function majusculeInitiale(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+function parserDictee(texte){
+  let t = String(texte||'').replace(/\s+/g,' ').trim();
+  if(!t) return [];
+  t = t.replace(/\b(euh+|ben|bon|alors|donc|aujourd'hui|ce matin|cet après-midi|ce midi|hier)\b/gi,' ');
+  const morceaux = t.split(/[,.;\n]+|\s+(?:et puis|puis|ensuite|après|ainsi que|et|plus)\s+/i);
+  const res = [];
+  for(let s of morceaux){
+    if(!s) continue;
+    s = s.replace(/\s+/g,' ').trim();
+    if(!s) continue;
+    let heure = '';
+    const mh = s.match(/(?:à|vers)\s*(\d{1,2})\s*(?:heures?|h)\s*(\d{2})?/i);
+    if(mh){
+      heure = String(Math.min(23, parseInt(mh[1],10))).padStart(2,'0') + ':' + (mh[2] || '00');
+      s = s.replace(mh[0],' ');
+    }
+    const congel = /cong[ée]l|surgel/i.test(s);
+    const refroid = /cellule|refroidi|refroidissement/i.test(s);
+    s = s.replace(/(?:au|en|dans le|dans la)\s*(?:cong[ée]lateur|cong[ée]lo|cellule(?: de refroidissement)?)/gi,' ')
+         .replace(/\b(?:refroidi(?:e|s)?|refroidissement|cong[ée]lat(?:eur)?|surgel[ée]?s?)\b/gi,' ');
+    s = s.replace(/\s+/g,' ').trim();
+    s = s.replace(/^(?:(?:j'ai|j’ai|on a|nous avons|il y a eu|il y a|je me suis occup[ée] de|aussi|également|déjà)\s*)+/i,'')
+         .replace(/^(?:(?:fait|préparé|produit|réalisé|cuit|monté|montée|fabriqué|sorti|mis en place|lancé)\s*)+/i,'')
+         .replace(/^(?:(?:du|de la|des|de|une|un|le|la|les)\s+|(?:de l|d|l)['’]\s*)+/i,'')
+         .replace(/\s+/g,' ').trim();
+    if(s.length < 3) continue;
+    res.push({nom: majusculeInitiale(s), heure, congel, refroid});
+  }
+  return res;
+}
+function resoudreProduitDicte(nom){
+  const k = norm(nom);
+  let p = produitParNom(nom);
+  if(!p && k.length >= 4){
+    p = produits.find(x=>{ const n = norm(x.nom); return n.length >= 4 && (n.includes(k) || k.includes(n)); }) || null;
+  }
+  return p;
+}
+let dicteeRows = [];
+function analyserDictee(){
+  const items = parserDictee(el('dicteeTexte').value);
+  dicteeRows = items.map(it=>{
+    const p = resoudreProduitDicte(it.nom);
+    const nom = p ? p.nom : it.nom;
+    const n = norm(nom);
+    let compo = p ? p.ingredients.slice() : (trouverCompoClassique(nom) || []);
+    let heure = it.heure, refroid = it.refroid, congel = it.congel;
+    if(n.includes('patissiere')){ refroid = true; if(!heure) heure = '10:00'; }
+    if(n.includes('glace') || n.includes('sorbet')) congel = true;
+    return {id: uid('dc'), coche: true, nom, compo, heure, refroid, congel,
+            mois: (n.includes('glace') || n.includes('sorbet')) ? '12' : '3',
+            etat: p ? 'connu' : (compo.length ? 'classique' : 'inconnu')};
+  });
+  el('dicteeInfo').textContent = dicteeRows.length
+    ? dicteeRows.length + ' produit' + (dicteeRows.length>1?'s':'') + ' repéré' + (dicteeRows.length>1?'s':'') + ' — vérifiez, corrigez si besoin, puis enregistrez.'
+    : 'Aucun produit repéré : dites par exemple « j\'ai fait un tiramisu et des quiches ».';
+  renderDicteeRows();
+}
+function renderDicteeRows(){
+  const box = el('dicteeLignes');
+  box.innerHTML = '';
+  el('dicteeActions').hidden = dicteeRows.length === 0;
+  for(const r of dicteeRows){
+    const row = document.createElement('div'); row.className = 'itemrow'; row.style.cssText = 'flex-wrap:wrap;gap:8px;align-items:flex-start';
+    const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = r.coche; chk.style.marginTop = '10px';
+    chk.addEventListener('change', ()=>{ r.coche = chk.checked; });
+    const bloc = document.createElement('div'); bloc.className = 'grow'; bloc.style.minWidth = '220px';
+    const nom = document.createElement('input'); nom.type = 'text'; nom.value = r.nom; nom.style.fontWeight = '700';
+    nom.addEventListener('change', ()=>{ r.nom = nom.value.trim(); });
+    const hint = document.createElement('div'); hint.className = 'rowhint';
+    hint.textContent = r.etat==='connu' ? '✅ Produit connu — composition retrouvée'
+      : r.etat==='classique' ? '💡 Composition classique proposée — à vérifier'
+      : '✏️ Nouveau produit — saisissez sa composition (un ingrédient par ligne)';
+    const compo = document.createElement('textarea'); compo.value = r.compo.join('\n'); compo.rows = 3; compo.style.marginTop = '6px';
+    compo.placeholder = 'Un ingrédient par ligne';
+    compo.addEventListener('input', ()=>{ r.compo = compo.value.split('\n').map(s=>s.trim()).filter(Boolean); });
+    const opts = document.createElement('div'); opts.className = 'toolbar'; opts.style.cssText = 'margin-top:6px;gap:8px';
+    const h = document.createElement('input'); h.type = 'time'; h.value = r.heure; h.style.width = '120px';
+    h.addEventListener('change', ()=>{ r.heure = h.value; });
+    const sel = document.createElement('select');
+    sel.innerHTML = '<option value="frigo">❄️ Frigo (J+3)</option><option value="congel">🧊 Congélateur</option>';
+    sel.value = r.congel ? 'congel' : 'frigo';
+    sel.addEventListener('change', ()=>{ r.congel = sel.value === 'congel'; });
+    const lab = document.createElement('label'); lab.style.cssText = 'display:flex;align-items:center;gap:6px;font-weight:600';
+    const rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = r.refroid;
+    rc.addEventListener('change', ()=>{ r.refroid = rc.checked; });
+    lab.append(rc, document.createTextNode('Refroidi en cellule'));
+    opts.append(h, sel, lab);
+    bloc.append(nom, hint, compo, opts);
+    const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = '✕'; del.title = 'Retirer';
+    del.addEventListener('click', ()=>{ dicteeRows = dicteeRows.filter(x=>x!==r); renderDicteeRows(); });
+    row.append(chk, bloc, del);
+    box.appendChild(row);
+  }
+}
+async function enregistrerDictee(){
+  const d = jourProd();
+  const aFaire = dicteeRows.filter(r=>r.coche);
+  if(!aFaire.length){ toast('Cochez au moins un produit'); return; }
+  const incomplets = aFaire.filter(r=>!r.nom || !r.compo.length);
+  const ok = aFaire.filter(r=>r.nom && r.compo.length);
+  if(!ok.length){ toast('Ajoutez la composition des produits (un ingrédient par ligne)'); return; }
+  await chargerPhotosJour(d);
+  materialiser(d);
+  const photos = photosEffectives(d).filter(p=>p.nom || p.lot || photoCache[p.id]);
+  for(const r of ok){
+    const produit = upsertProduit(r.nom, r.compo);
+    jour(d).productions.push({
+      id: uid('pd'), heure: r.heure || heureNow(), produitId: produit.id, nom: produit.nom,
+      conservation: r.congel ? 'congel' : 'frigo', dlc: calcDLC(d, r.congel ? 'congel' : 'frigo', r.mois),
+      refroidissement: r.refroid ? '+4 °C en moins de 2 h en cellule' : '',
+      ingredients: r.compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; })
+    });
+  }
+  save();
+  dicteeRows = dicteeRows.filter(r=>!ok.includes(r));
+  if(!dicteeRows.length) el('dicteeTexte').value = '';
+  renderDicteeRows(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto(); renderAccueil();
+  el('dicteeInfo').textContent = incomplets.length
+    ? incomplets.length + ' produit' + (incomplets.length>1?'s':'') + ' sans composition : à compléter puis enregistrer.' : '';
+  toast('✅ ' + ok.length + ' production' + (ok.length>1?'s':'') + ' enregistrée' + (ok.length>1?'s':'') + ' pour le ' + dateCourt(d));
+  driveAutoJour(d);
+}
+/* reconnaissance vocale du navigateur (Chrome / Safari), en français */
+let reco = null, recoActive = false;
+function basculerMicro(){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(!SR){ toast('Dictée non disponible ici : utilisez le micro du clavier du téléphone'); el('dicteeTexte').focus(); return; }
+  if(recoActive){ recoActive = false; try{ reco.stop(); }catch(e){} return; }
+  reco = new SR();
+  reco.lang = 'fr-FR'; reco.continuous = true; reco.interimResults = true;
+  const zone = el('dicteeTexte');
+  let base = zone.value ? zone.value.trim() + ' ' : '';
+  reco.onresult = ev=>{
+    let final = '', interim = '';
+    for(let i=0;i<ev.results.length;i++){
+      const tr = ev.results[i][0].transcript;
+      if(ev.results[i].isFinal) final += tr + ' '; else interim += tr;
+    }
+    zone.value = (base + final + interim).trim();
+  };
+  reco.onerror = ev=>{
+    if(ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
+      recoActive = false; toast('Micro refusé : autorisez-le dans les réglages du navigateur');
+    }
+  };
+  reco.onend = ()=>{
+    if(recoActive){ base = zone.value ? zone.value.trim() + ' ' : ''; try{ reco.start(); }catch(e){ recoActive = false; } }
+    if(!recoActive){ el('btnMicro').textContent = '🎤 Dicter'; el('btnMicro').classList.remove('rec'); if(zone.value.trim()) analyserDictee(); }
+  };
+  try{ reco.start(); recoActive = true; el('btnMicro').textContent = '⏹ Terminer la dictée'; el('btnMicro').classList.add('rec'); }
+  catch(e){ toast('Impossible de démarrer le micro'); }
+}
+
+/* =====================================================================
    ONGLET 🎂 ENTREMETS — montage à partir des produits des 5 derniers jours
 ===================================================================== */
 let entremetsLib = [];
@@ -2943,6 +3125,10 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   el('selConserv').addEventListener('change', majDLC);
   el('selCongelMois').addEventListener('change', majDLC);
   el('btnEnregistrerProd').addEventListener('click', enregistrerProduction);
+  el('btnMicro').addEventListener('click', basculerMicro);
+  el('btnAnalyserDictee').addEventListener('click', analyserDictee);
+  el('btnEnregistrerDictee').addEventListener('click', enregistrerDictee);
+  el('btnEffacerDictee').addEventListener('click', ()=>{ el('dicteeTexte').value=''; dicteeRows=[]; el('dicteeInfo').textContent=''; renderDicteeRows(); });
   majDLC();
 
   /* entremets */

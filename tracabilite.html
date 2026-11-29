@@ -289,11 +289,13 @@
   <section class="panel" data-panel="production">
     <section class="card" id="dicteeCard">
       <h2>🎤 Dicter mes productions</h2>
-      <p class="hint">Touchez le micro et parlez <strong>préparation par préparation</strong> :
-         « <em>Prépa fraisier, composition : génoise, crème mousseline et fraises. Prépa crème pâtissière avec lait, œufs, sucre, maïzena.</em> »
-         La composition que vous dites est enregistrée telle quelle (et retenue pour la prochaine fois). Si vous ne dites que le nom
-         (« tiramisu, quiche lorraine et cookies au congélateur »), l'appli retrouve seule les ingrédients. Les marchandises du matin
-         sont reliées et <strong>les productions créées tout de suite</strong> (bouton Annuler en cas d'erreur).</p>
+      <p class="hint">Touchez le micro et parlez <strong>préparation par préparation</strong>. Pour un gâteau, donnez son nom
+         puis ses éléments : « <em>Prépa fraisier, composition : biscuit joconde, crème mousseline, bavaroise vanille et fraises.</em> »
+         Chaque élément (biscuit, crème, bavaroise, insert…) devient <strong>sa propre ligne</strong> avec ses ingrédients
+         (vos produits, recettes classiques, sinon recherche en ligne), reliés aux marchandises du matin ; les fruits et
+         décors restent des ingrédients du gâteau. La fois suivante, dire « fraisier » suffit. Pour un produit simple :
+         « <em>Prépa cookies avec farine, beurre, sucre</em> » ou juste « tiramisu, quiche lorraine ». Tout est créé
+         tout de suite (bouton Annuler en cas d'erreur).</p>
       <button class="primary bigphoto micro" id="btnMicro" type="button">🎤 Parler</button>
       <div class="field" style="margin-top:12px">
         <textarea id="dicteeTexte" rows="2" placeholder="Ce que vous dites s'écrit ici. Vous pouvez aussi taper, ou utiliser le micro du clavier."></textarea>
@@ -1214,6 +1216,36 @@ async function analysePhoto(p){
 ===================================================================== */
 const BASE_COMPOS = [
   /* --- pâtisserie & desserts --- */
+  /* éléments d'entremets et de gâteaux */
+  {k:['biscuit joconde','joconde'], i:['Poudre d\'amandes','Sucre glace','Œufs','Blancs d\'œufs','Sucre','Farine','Beurre']},
+  {k:['dacquoise'], i:['Poudre d\'amandes','Sucre glace','Blancs d\'œufs','Sucre']},
+  {k:['biscuit cuillere'], i:['Œufs','Sucre','Farine','Fécule','Sucre glace']},
+  {k:['biscuit chocolat','biscuit sacher','sacher','biscuit moelleux chocolat'], i:['Chocolat noir','Beurre','Œufs','Sucre','Farine','Poudre d\'amandes']},
+  {k:['biscuit'], i:['Œufs','Sucre','Farine','Beurre']},
+  {k:['pain de genes'], i:['Pâte d\'amandes','Œufs','Beurre','Farine','Levure chimique']},
+  {k:['creme mousseline','mousseline'], i:['Lait','Jaunes d\'œufs','Sucre','Maïzena','Beurre','Vanille']},
+  {k:['creme au beurre'], i:['Beurre','Sucre','Œufs','Eau']},
+  {k:["creme d'amande",'creme d amande','creme amande','frangipane'], i:['Beurre','Sucre','Poudre d\'amandes','Œufs','Maïzena']},
+  {k:['creme diplomate'], i:['Lait','Jaunes d\'œufs','Sucre','Maïzena','Crème liquide','Gélatine','Vanille']},
+  {k:['creme chiboust','chiboust'], i:['Lait','Jaunes d\'œufs','Sucre','Maïzena','Blancs d\'œufs','Gélatine']},
+  {k:['bavaroise'], i:['Lait','Crème liquide','Jaunes d\'œufs','Sucre','Gélatine','Vanille']},
+  {k:['cremeux'], i:['Crème liquide','Lait','Jaunes d\'œufs','Sucre','Chocolat','Gélatine']},
+  {k:['ganache montee'], i:['Crème liquide','Chocolat blanc','Gélatine']},
+  {k:['mousse'], i:['Crème liquide','Sucre','Gélatine','Purée de fruits','Blancs d\'œufs']},
+  {k:['glacage miroir','glacage'], i:['Sucre','Eau','Glucose','Lait concentré sucré','Chocolat','Gélatine']},
+  {k:['insert','compotee'], i:['Purée de fruits','Sucre','Pectine','Gélatine']},
+  {k:['coulis'], i:['Fruits','Sucre','Citron']},
+  {k:['gelee'], i:['Purée de fruits','Sucre','Gélatine']},
+  {k:['praline noisette','praline amande','praline maison'], i:['Noisettes','Amandes','Sucre']},
+  {k:['croustillant'], i:['Praliné','Chocolat au lait','Crêpes dentelle','Beurre']},
+  {k:['streusel','crumble'], i:['Farine','Beurre','Sucre','Poudre d\'amandes','Sel']},
+  {k:['sable breton'], i:['Farine','Beurre','Sucre','Jaunes d\'œufs','Levure chimique','Sel']},
+  {k:['pate sucree'], i:['Farine','Beurre','Sucre glace','Poudre d\'amandes','Œufs','Sel']},
+  {k:['meringue italienne','meringue suisse'], i:['Blancs d\'œufs','Sucre','Eau']},
+  {k:["sirop d'imbibage",'sirop imbibage','imbibage'], i:['Eau','Sucre','Arôme']},
+  {k:['caramel beurre sale','sauce caramel','caramel mou','caramel au beurre'], i:['Sucre','Crème liquide','Beurre','Sel']},
+  {k:['chantilly mascarpone'], i:['Crème liquide','Mascarpone','Sucre glace','Vanille']},
+  {k:['lemon curd','curd'], i:['Citrons','Œufs','Sucre','Beurre']},
   {k:['tiramisu'], i:['Mascarpone','Œufs','Sucre','Café','Biscuits cuillère','Cacao']},
   {k:['creme patissiere'], i:['Lait','Jaunes d\'œufs','Sucre','Maïzena','Vanille','Beurre']},
   {k:['creme anglaise'], i:['Lait','Crème','Jaunes d\'œufs','Sucre','Vanille']},
@@ -1586,7 +1618,7 @@ function renderProdJour(){
 ===================================================================== */
 function majusculeInitiale(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
 /* mots qui annoncent la composition : « fraisier, composition : génoise, crème mousseline et fraises » */
-const RE_COMPO = /\s*(?:\bc['’]est\s+)?(?:\bcompos[ée]e?s?\s+(?:de|d['’])|\bcompositions?\b\s*:?|\bingr[ée]dients?\b\s*:?|\bil y a dedans\b|\bdedans\b\s*:?|\bqui contient\b|(?:^|\s)[àa] base d(?:e\b|['’])|\bfaite?s?\s+avec\b|\bavec\b|:)\s*/i;
+const RE_COMPO = /\s*(?:\bc['’]est\s+)?(?:\bcompos[ée]e?s?\s+(?:de|d['’])|\bcompositions?\b\s*:?|\bingr[ée]dients?\b\s*:?|\bdescriptifs?\b\s*:?|\bdescriptions?\b\s*:?|\b(?:il|elle|qui) contient\b|\bil y a dedans\b|\bdedans\b\s*:?|\bqui contient\b|(?:^|\s)[àa] base d(?:e\b|['’])|\bfaite?s?\s+avec\b|\bavec\b|:)\s*/i;
 /* repère heure, congélation et refroidissement, puis les retire du texte */
 function extraireOptions(s){
   let heure = '';
@@ -1607,7 +1639,7 @@ function nettoyerNomDicte(s){
     .replace(/\s+/g,' ').trim();
 }
 /* « 200 g de farine » → « Farine » : on garde le nom de l'ingrédient pour la traçabilité */
-function nettoyerIngredient(s){
+function nettoyerIngredientDicte(s){
   s = s.replace(/^(?:\s*(?:et|plus|ainsi que|puis)\s+)+/i,'')
        .replace(/^(?:environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|gr|grammes?|kg|kilos?|kilogrammes?|l|litres?|cl|centilitres?|ml|millilitres?|pi[eè]ces?|cuill[eè]res?(?: [àa] (?:soupe|caf[ée]))?)?\b\s*/i,'')
        .replace(/^(?:un|une|deux|trois|quatre|cinq|six|dix|douze)\s+(?=\S)/i,'')
@@ -1635,7 +1667,7 @@ function parserDictee(texte){
       const avant = m2 ? o.s.slice(0, m2.index) : o.s.slice(0, m.index);
       const apres = m2 ? o.s.slice(m2.index + m2[0].length) : o.s.slice(m.index + m[0].length);
       const nom = nettoyerNomDicte(avant);
-      const compo = apres.split(/\s*[,+]\s*|\s+(?:et|plus|ainsi que|puis)\s+/i).map(nettoyerIngredient).filter(x=>x.length >= 2);
+      const compo = apres.split(/\s*[,+]\s*|\s+(?:et|plus|ainsi que|puis)\s+/i).map(nettoyerIngredientDicte).filter(x=>x.length >= 2);
       if(nom.length >= 3){ res.push({nom: majusculeInitiale(nom), heure: o.heure, congel: o.congel, refroid: o.refroid, compo}); continue; }
     }
     /* liste de produits sans composition : « tiramisu, quiche lorraine et cookies » */
@@ -1691,28 +1723,64 @@ async function recetteEnLigneDicte(nom){
   return res;
 }
 let dicteeRows = [];
+/* éléments de pâtisserie (biscuit, crème, bavaroise…) : chacun devient sa propre
+   production, avec ses ingrédients ; les matières premières restent des ingrédients */
+const MOTS_ELEMENTS = /^(?:biscuits?|genoises?|joconde|dacquoises?|sables?|pates?|cremes?|mousses?|bavaroises?|cremeux|ganaches?|glacages?|inserts?|compotees?|confits?|coulis|gelees?|pralines?|croustillants?|streusels?|crumbles?|meringues?|chantilly|mousselines?|nappages?|caramels?|sirops?|imbibages?|appareils?|fonds?|feuilletages?|pain de genes|financiers?|namelaka|curd|lemon curd|marmelades?|confitures?|craquelins?|fondants?|palets?|disques?|miroirs?|panna cotta|frangipane)\b/;
+const MATIERES_PREMIERES = /^(?:creme (?:liquide|fraiche|entiere|epaisse|semi|uht|\d|de coco|de marrons?|de lait)|pate (?:d'?\s?amandes?|de pistaches?|de noisettes?|a tartiner|de praline|d'?\s?arachides?|de cacao)|pates?$|caramel (?:au beurre sale )?(?:du commerce|en poudre)|sirop (?:de glucose|d'?\s?erable|d'?\s?agave)|confiture du commerce|nappage neutre)/;
+function estElement(nom){
+  const n = norm(nom).replace(/[’]/g, "'").trim();
+  if(MATIERES_PREMIERES.test(n)) return false;
+  return MOTS_ELEMENTS.test(n);
+}
+/* une ligne de production : composition dictée, sinon bibliothèque, sinon recette classique */
+function ligneDictee(nom, it){
+  const dicte = it.compo && it.compo.length ? it.compo : null;
+  const p = resoudreProduitDicte(nom) || (dicte ? (produits.find(x=>similarite(x.nom, nom) >= 0.75) || null) : null);
+  const nomF = p ? p.nom : majusculeInitiale(nom);
+  const n = norm(nomF);
+  const classique = (p || dicte) ? null : classiqueDicte(nomF);
+  let heure = it.heure || '', refroid = !!it.refroid, congel = !!it.congel;
+  if(n.includes('patissiere')){ refroid = true; if(!heure) heure = '10:00'; }
+  if(n.includes('glace') || n.includes('sorbet')) congel = true;
+  return {id: uid('dc'), coche: true, nom: nomF, heure, refroid, congel,
+          compo: dicte ? dicte.slice() : p ? p.ingredients.slice() : (classique ? classique.slice() : []),
+          mois: (n.includes('glace') || n.includes('sorbet')) ? '12' : '3',
+          etat: dicte ? 'dicte' : p ? 'connu' : (classique ? 'classique' : 'inconnu')};
+}
+function entremetsConnu(nom){
+  const k = norm(nom);
+  return entremetsLib.find(e=>norm(e.nom) === k) ||
+         entremetsLib.find(e=>similarite(e.nom, nom) >= 0.8) || null;
+}
+/* gâteau assemblé : « fraisier : biscuit joconde, crème mousseline, bavaroise vanille et fraises » */
+function ligneGateau(nom, it, elements, ajouts){
+  const e = entremetsConnu(nom);
+  return {id: uid('dc'), coche: true, nom: e ? e.nom : majusculeInitiale(nom), heure: it.heure || '', refroid: false,
+          congel: !!it.congel, mois: '3', etat: 'assemble', compo: ajouts.slice(),
+          composants: elements.map(c=>Object.assign(ligneDictee(c, {heure: it.heure}), {parent: nom}))};
+}
 /* transforme la dictée en lignes de production, ingrédients compris */
 async function preparerDictee(){
   const items = parserDictee(el('dicteeTexte').value);
   const rows = items.map(it=>{
-    const dicte = it.compo && it.compo.length ? it.compo : null;   // composition donnée à voix haute : elle prime
-    const p = resoudreProduitDicte(it.nom) || (dicte ? (produits.find(x=>similarite(x.nom, it.nom) >= 0.75) || null) : null);
-    const nom = p ? p.nom : it.nom;
-    const n = norm(nom);
-    const classique = (p || dicte) ? null : classiqueDicte(nom);
-    let heure = it.heure, refroid = it.refroid, congel = it.congel;
-    if(n.includes('patissiere')){ refroid = true; if(!heure) heure = '10:00'; }
-    if(n.includes('glace') || n.includes('sorbet')) congel = true;
-    return {id: uid('dc'), coche: true, nom, heure, refroid, congel,
-            compo: dicte ? dicte.slice() : p ? p.ingredients.slice() : (classique ? classique.slice() : []),
-            mois: (n.includes('glace') || n.includes('sorbet')) ? '12' : '3',
-            etat: dicte ? 'dicte' : p ? 'connu' : (classique ? 'classique' : 'inconnu')};
+    if(it.compo && it.compo.length){
+      const elements = it.compo.filter(estElement);
+      if(elements.length) return ligneGateau(it.nom, it, elements, it.compo.filter(x=>!estElement(x)));
+      return ligneDictee(it.nom, it);
+    }
+    /* gâteau déjà dicté une fois : on ressort ses éléments */
+    const e = entremetsConnu(it.nom);
+    if(e && e.composants && e.composants.length) return ligneGateau(e.nom, it, e.composants, e.ajouts || []);
+    return ligneDictee(it.nom, it);
   });
-  const inconnus = rows.filter(r=>r.etat === 'inconnu');
+  /* ingrédients introuvables : recherche en ligne, en rapprochant l'élément du gâteau */
+  const inconnus = [];
+  for(const r of rows){ if(r.etat === 'inconnu') inconnus.push(r); for(const c of (r.composants || [])) if(c.etat === 'inconnu') inconnus.push(c); }
   if(inconnus.length){
     el('dicteeInfo').textContent = '🌐 Recherche des ingrédients en ligne (' + inconnus.length + ')…';
     await Promise.all(inconnus.map(async r=>{
-      const res = await recetteEnLigneDicte(r.nom);
+      let res = await recetteEnLigneDicte(r.nom);
+      if(!(res && res.ingredients && res.ingredients.length) && r.parent) res = await recetteEnLigneDicte(r.nom + ' ' + r.parent);
       if(res && res.ingredients && res.ingredients.length){ r.compo = res.ingredients.slice(); r.etat = 'internet'; r.source = res.source; }
     }));
   }
@@ -1742,139 +1810,177 @@ async function enregistrerAuto(rows){
   await chargerPhotosJour(d);
   materialiser(d);
   const photos = photosEffectives(d).filter(p=>p.nom || p.lot || photoCache[p.id]);
-  const avantProd = jour(d).productions.slice(), avantLib = JSON.parse(JSON.stringify(produits));
-  const crees = [];
-  for(const r of rows){
+  const avantProd = jour(d).productions.slice(), avantLib = JSON.parse(JSON.stringify(produits)), avantEnt = JSON.parse(JSON.stringify(entremetsLib));
+  const lier = compo=>compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; });
+  const creer = r=>{
     const produit = r.compo.length ? upsertProduit(r.nom, r.compo) : null;   // sans ingrédients : pas d'entrée vide dans la bibliothèque
     const prod = {
       id: uid('pd'), heure: r.heure || heureNow(), produitId: produit ? produit.id : '', nom: produit ? produit.nom : r.nom,
       conservation: r.congel ? 'congel' : 'frigo', dlc: calcDLC(d, r.congel ? 'congel' : 'frigo', r.mois),
       refroidissement: r.refroid ? '+4 °C en moins de 2 h en cellule' : '',
-      ingredients: r.compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; })
+      ingredients: lier(r.compo)
     };
     jour(d).productions.push(prod);
-    crees.push({prodId: prod.id, d, etat: r.etat, source: r.source});
+    return prod;
+  };
+  const crees = [];
+  let nbLignes = 0, aCompleter = 0;
+  for(const r of rows){
+    if(r.composants){
+      const elems = r.composants.filter(c=>c.coche !== false && c.nom);
+      const enfants = [], refs = [];
+      for(const c of elems){
+        const pr = creer(Object.assign({}, c, {heure: c.heure || r.heure}));
+        refs.push({prodId: pr.id, date: d, nom: pr.nom, dlc: pr.dlc, conservation: pr.conservation});
+        enfants.push({prodId: pr.id, etat: c.etat, source: c.source});
+        nbLignes++; if(!c.compo.length) aCompleter++;
+      }
+      const cons = r.congel ? 'congel' : 'frigo';
+      const ent = {id: uid('en'), heure: r.heure || heureNow(), nom: r.nom, type: 'entremets', conservation: cons,
+                   dlc: calcDLC(d, cons, cons === 'congel' ? '6' : r.mois), refroidissement: '', ingredients: lier(r.compo), composants: refs};
+      jour(d).productions.push(ent);
+      const noms = elems.map(c=>c.nom);
+      const e = entremetsLib.find(x=>norm(x.nom) === norm(r.nom));
+      if(e){ e.nom = r.nom; e.composants = noms; e.ajouts = r.compo.slice(); }
+      else entremetsLib.push({id: uid('el'), nom: r.nom, composants: noms, ajouts: r.compo.slice()});
+      crees.push({prodId: ent.id, d, etat: 'assemble', enfants});
+      nbLignes++;
+    } else {
+      const pr = creer(r);
+      crees.push({prodId: pr.id, d, etat: r.etat, source: r.source});
+      nbLignes++; if(!r.compo.length) aCompleter++;
+    }
   }
-  save();
+  save(); saveEntremetsLib();
   dicteeCrees = crees; dicteeRows = [];
   el('dicteeTexte').value = '';
-  renderDicteeRows(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
-  renderResultatsDictee();
-  const n = crees.length, aCompleter = rows.filter(r=>!r.compo.length).length;
-  el('dicteeInfo').textContent = '✅ ' + n + ' production' + (n>1?'s':'') + ' créée' + (n>1?'s':'') + ' pour le ' + dateCourt(d).replace(/\.$/, '') +
+  const rafraichir = ()=>{ renderDicteeRows(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
+    try{ renderDlEntremets(); renderEntremetsJour(); renderSelComposant(); }catch(e){} renderResultatsDictee(); };
+  rafraichir();
+  const n = nbLignes;
+  el('dicteeInfo').textContent = '✅ ' + n + ' ligne' + (n>1?'s':'') + ' de production créée' + (n>1?'s':'') + ' pour le ' + dateCourt(d).replace(/\.$/, '') +
     (aCompleter ? ' — ' + aCompleter + ' sans ingrédients trouvés, à compléter ci-dessous.' : '.');
-  annulable('✅ ' + n + ' production' + (n>1?'s':'') + ' créée' + (n>1?'s':''), ()=>{
-    jour(d).productions = avantProd; produits = avantLib; save();
-    dicteeCrees = []; renderResultatsDictee(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
+  annulable('✅ ' + n + ' ligne' + (n>1?'s':'') + ' créée' + (n>1?'s':''), ()=>{
+    jour(d).productions = avantProd; produits = avantLib; entremetsLib = avantEnt; save(); saveEntremetsLib();
+    dicteeCrees = []; rafraichir();
     el('dicteeInfo').textContent = 'Dictée annulée.';
   });
   driveAutoJour(d);
 }
-/* récapitulatif de ce qui vient d'être créé ; les produits sans ingrédients
-   peuvent être complétés sur place */
+/* récapitulatif de ce qui vient d'être créé ; chaque élément sur sa ligne,
+   ceux sans ingrédients peuvent être complétés sur place */
+const LIB_SOURCES = {dicte:'🎤 composition dictée', connu:'✅ connu', classique:'💡 recette classique', inconnu:'⚠️ à compléter'};
+function blocResultat(pr, c, d){
+  const bloc = document.createElement('div'); bloc.className = 'grow';
+  const lies = pr.ingredients.filter(i=>i.photoId).length;
+  const badge = pr.ingredients.length ? (c.etat === 'internet' ? '🌐 ' + (c.source || 'en ligne') : (LIB_SOURCES[c.etat] || '✅')) : LIB_SOURCES.inconnu;
+  bloc.innerHTML = '<strong>' + esc(pr.nom) + '</strong><span class="src' + (pr.ingredients.length ? '' : ' inconnu') + '">' + esc(badge) + '</span>' +
+    '<div class="rowhint">' + esc(pr.heure) + ' · ' + (pr.conservation === 'congel' ? '🧊 congélateur' : '❄️ frigo') +
+    (pr.refroidissement ? ' · refroidi cellule' : '') + (pr.ingredients.length
+      ? ' · ' + pr.ingredients.length + ' ingrédients (' + lies + ' reliés aux photos) : ' + esc(pr.ingredients.map(i=>i.nom).slice(0,8).join(', ')) + (pr.ingredients.length > 8 ? '…' : '')
+      : '') + '</div>';
+  if(!pr.ingredients.length){
+    const ta = document.createElement('textarea'); ta.rows = 3; ta.placeholder = 'Ingrédients, un par ligne'; ta.style.marginTop = '6px';
+    const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'small'; bt.textContent = '💾 Enregistrer les ingrédients'; bt.style.marginTop = '6px';
+    bt.addEventListener('click', async ()=>{
+      const compo = ta.value.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(!compo.length){ toast('Un ingrédient par ligne'); return; }
+      await chargerPhotosJour(d);
+      const photos = photosEffectives(d).filter(p=>p.nom || p.lot || photoCache[p.id]);
+      const produit = upsertProduit(pr.nom, compo);
+      pr.produitId = produit.id;
+      pr.ingredients = compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; });
+      save(); renderResultatsDictee(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
+      toast('💾 Ingrédients de « ' + pr.nom + ' » enregistrés — retenus pour la prochaine fois');
+    });
+    bloc.append(ta, bt);
+  }
+  return bloc;
+}
 function renderResultatsDictee(){
   const box = el('dicteeLignes');
   if(dicteeRows.length) return;   // mode relecture : la liste de relecture a la priorité
   box.innerHTML = '';
   for(const c of dicteeCrees){
-    const pr = (jour(c.d).productions || []).find(x=>x.id === c.prodId);
+    const prods = jour(c.d).productions || [];
+    const pr = prods.find(x=>x.id === c.prodId);
     if(!pr) continue;
     const row = document.createElement('div'); row.className = 'itemrow'; row.style.alignItems = 'flex-start';
-    const bloc = document.createElement('div'); bloc.className = 'grow';
-    const lib = {dicte:'🎤 composition dictée', connu:'✅ connu', classique:'💡 recette classique', internet:'🌐 ' + (c.source || 'en ligne'), inconnu:'⚠️ à compléter'};
-    const lies = pr.ingredients.filter(i=>i.photoId).length;
-    bloc.innerHTML = '<strong>' + esc(pr.nom) + '</strong><span class="src' + (pr.ingredients.length ? '' : ' inconnu') + '">' +
-      esc(pr.ingredients.length ? (lib[c.etat] || '✅') : lib.inconnu) + '</span>' +
-      '<div class="rowhint">' + esc(pr.heure) + ' · ' + (pr.conservation === 'congel' ? '🧊 congélateur' : '❄️ frigo') +
-      (pr.refroidissement ? ' · refroidi cellule' : '') + (pr.ingredients.length
-        ? ' · ' + pr.ingredients.length + ' ingrédients (' + lies + ' reliés aux photos) : ' + esc(pr.ingredients.map(i=>i.nom).slice(0,6).join(', ')) + (pr.ingredients.length > 6 ? '…' : '')
-        : '') + '</div>';
-    if(!pr.ingredients.length){
-      const ta = document.createElement('textarea'); ta.rows = 3; ta.placeholder = 'Ingrédients, un par ligne'; ta.style.marginTop = '6px';
-      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'small'; bt.textContent = '💾 Enregistrer les ingrédients'; bt.style.marginTop = '6px';
-      bt.addEventListener('click', async ()=>{
-        const compo = ta.value.split('\n').map(x=>x.trim()).filter(Boolean);
-        if(!compo.length){ toast('Un ingrédient par ligne'); return; }
-        await chargerPhotosJour(c.d);
-        const photos = photosEffectives(c.d).filter(p=>p.nom || p.lot || photoCache[p.id]);
-        const produit = upsertProduit(pr.nom, compo);
-        pr.produitId = produit.id;
-        pr.ingredients = compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; });
-        save(); renderResultatsDictee(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
-        toast('💾 Ingrédients de « ' + pr.nom + ' » enregistrés — retenus pour la prochaine fois');
-      });
-      bloc.append(ta, bt);
-    }
-    row.appendChild(bloc);
+    if(c.etat === 'assemble'){
+      const bloc = document.createElement('div'); bloc.className = 'grow';
+      const lies = pr.ingredients.filter(i=>i.photoId).length;
+      bloc.innerHTML = '<strong>🍰 ' + esc(pr.nom) + '</strong><span class="src">' + pr.composants.length + ' élément' + (pr.composants.length>1?'s':'') + '</span>' +
+        '<div class="rowhint">' + esc(pr.heure) + ' · ' + (pr.conservation === 'congel' ? '🧊 congélateur' : '❄️ frigo') + ' · DLC ' + esc(dateCourt(pr.dlc).replace(/\.$/, '')) +
+        (pr.ingredients.length ? ' · ajouts : ' + esc(pr.ingredients.map(i=>i.nom).join(', ')) + ' (' + lies + ' reliés aux photos)' : '') + '</div>';
+      for(const en of (c.enfants || [])){
+        const sp = prods.find(x=>x.id === en.prodId);
+        if(!sp) continue;
+        const sous = document.createElement('div'); sous.className = 'itemrow';
+        sous.style.cssText = 'align-items:flex-start;margin:8px 0 0 4px;padding-left:10px;border-left:3px solid var(--accent, #2e8b57)';
+        sous.appendChild(blocResultat(sp, en, c.d));
+        bloc.appendChild(sous);
+      }
+      row.appendChild(bloc);
+    } else row.appendChild(blocResultat(pr, c, c.d));
     box.appendChild(row);
   }
+}
+function blocRelecture(r, onDel, estElem){
+  const row = document.createElement('div'); row.className = 'itemrow'; row.style.cssText = 'flex-wrap:wrap;gap:8px;align-items:flex-start';
+  if(estElem) row.style.cssText += ';margin:8px 0 0 4px;padding-left:10px;border-left:3px solid var(--accent, #2e8b57)';
+  const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = r.coche; chk.style.marginTop = '10px';
+  chk.addEventListener('change', ()=>{ r.coche = chk.checked; });
+  const bloc = document.createElement('div'); bloc.className = 'grow'; bloc.style.minWidth = '200px';
+  const nom = document.createElement('input'); nom.type = 'text'; nom.value = r.nom; nom.style.fontWeight = '700';
+  nom.addEventListener('change', ()=>{ r.nom = nom.value.trim(); });
+  const hint = document.createElement('div'); hint.className = 'rowhint';
+  hint.textContent = r.etat==='assemble' ? '🍰 Gâteau assemblé — chaque élément ci-dessous devient sa propre ligne de production'
+    : r.etat==='dicte' ? '🎤 Composition dictée — enregistrée telle quelle'
+    : r.etat==='connu' ? '✅ Produit connu — composition retrouvée'
+    : r.etat==='classique' ? '💡 Composition classique proposée — à vérifier'
+    : r.etat==='internet' ? '🌐 Recette trouvée en ligne (' + (r.source || 'site de cuisine') + ') — à vérifier'
+    : '✏️ Ingrédients non trouvés — saisissez-les (un par ligne)';
+  const compo = document.createElement('textarea'); compo.value = r.compo.join('\n'); compo.rows = r.etat==='assemble' ? 2 : 3; compo.style.marginTop = '6px';
+  compo.placeholder = r.etat==='assemble' ? 'Ajouts (fruits frais, décors…), un par ligne' : 'Un ingrédient par ligne';
+  compo.addEventListener('input', ()=>{ r.compo = compo.value.split('\n').map(s=>s.trim()).filter(Boolean); });
+  bloc.append(nom, hint, compo);
+  if(!estElem){
+    const opts = document.createElement('div'); opts.className = 'toolbar'; opts.style.cssText = 'margin-top:6px;gap:8px';
+    const h = document.createElement('input'); h.type = 'time'; h.value = r.heure; h.style.width = '120px';
+    h.addEventListener('change', ()=>{ r.heure = h.value; });
+    const sel = document.createElement('select');
+    sel.innerHTML = '<option value="frigo">❄️ Frigo</option><option value="congel">🧊 Congélateur</option>';
+    sel.value = r.congel ? 'congel' : 'frigo';
+    sel.addEventListener('change', ()=>{ r.congel = sel.value === 'congel'; });
+    opts.append(h, sel);
+    if(r.etat !== 'assemble'){
+      const lab = document.createElement('label'); lab.style.cssText = 'display:flex;align-items:center;gap:6px;font-weight:600';
+      const rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = r.refroid;
+      rc.addEventListener('change', ()=>{ r.refroid = rc.checked; });
+      lab.append(rc, document.createTextNode('Refroidi en cellule'));
+      opts.append(lab);
+    }
+    bloc.append(opts);
+  }
+  for(const c of (r.composants || []))
+    bloc.appendChild(blocRelecture(c, ()=>{ r.composants = r.composants.filter(x=>x!==c); renderDicteeRows(); }, true));
+  const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = '✕'; del.title = 'Retirer';
+  del.addEventListener('click', onDel);
+  row.append(chk, bloc, del);
+  return row;
 }
 function renderDicteeRows(){
   const box = el('dicteeLignes');
   box.innerHTML = '';
   el('dicteeActions').hidden = dicteeRows.length === 0;
-  for(const r of dicteeRows){
-    const row = document.createElement('div'); row.className = 'itemrow'; row.style.cssText = 'flex-wrap:wrap;gap:8px;align-items:flex-start';
-    const chk = document.createElement('input'); chk.type = 'checkbox'; chk.checked = r.coche; chk.style.marginTop = '10px';
-    chk.addEventListener('change', ()=>{ r.coche = chk.checked; });
-    const bloc = document.createElement('div'); bloc.className = 'grow'; bloc.style.minWidth = '220px';
-    const nom = document.createElement('input'); nom.type = 'text'; nom.value = r.nom; nom.style.fontWeight = '700';
-    nom.addEventListener('change', ()=>{ r.nom = nom.value.trim(); });
-    const hint = document.createElement('div'); hint.className = 'rowhint';
-    hint.textContent = r.etat==='dicte' ? '🎤 Composition dictée — enregistrée telle quelle'
-      : r.etat==='connu' ? '✅ Produit connu — composition retrouvée'
-      : r.etat==='classique' ? '💡 Composition classique proposée — à vérifier'
-      : r.etat==='internet' ? '🌐 Recette trouvée en ligne (' + (r.source || 'site de cuisine') + ') — à vérifier'
-      : '✏️ Ingrédients non trouvés — saisissez-les (un par ligne)';
-    const compo = document.createElement('textarea'); compo.value = r.compo.join('\n'); compo.rows = 3; compo.style.marginTop = '6px';
-    compo.placeholder = 'Un ingrédient par ligne';
-    compo.addEventListener('input', ()=>{ r.compo = compo.value.split('\n').map(s=>s.trim()).filter(Boolean); });
-    const opts = document.createElement('div'); opts.className = 'toolbar'; opts.style.cssText = 'margin-top:6px;gap:8px';
-    const h = document.createElement('input'); h.type = 'time'; h.value = r.heure; h.style.width = '120px';
-    h.addEventListener('change', ()=>{ r.heure = h.value; });
-    const sel = document.createElement('select');
-    sel.innerHTML = '<option value="frigo">❄️ Frigo (J+3)</option><option value="congel">🧊 Congélateur</option>';
-    sel.value = r.congel ? 'congel' : 'frigo';
-    sel.addEventListener('change', ()=>{ r.congel = sel.value === 'congel'; });
-    const lab = document.createElement('label'); lab.style.cssText = 'display:flex;align-items:center;gap:6px;font-weight:600';
-    const rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = r.refroid;
-    rc.addEventListener('change', ()=>{ r.refroid = rc.checked; });
-    lab.append(rc, document.createTextNode('Refroidi en cellule'));
-    opts.append(h, sel, lab);
-    bloc.append(nom, hint, compo, opts);
-    const del = document.createElement('button'); del.className = 'ghost'; del.type = 'button'; del.textContent = '✕'; del.title = 'Retirer';
-    del.addEventListener('click', ()=>{ dicteeRows = dicteeRows.filter(x=>x!==r); renderDicteeRows(); });
-    row.append(chk, bloc, del);
-    box.appendChild(row);
-  }
+  for(const r of dicteeRows)
+    box.appendChild(blocRelecture(r, ()=>{ dicteeRows = dicteeRows.filter(x=>x!==r); renderDicteeRows(); }, false));
 }
 async function enregistrerDictee(){
-  const d = jourProd();
-  const aFaire = dicteeRows.filter(r=>r.coche);
+  const aFaire = dicteeRows.filter(r=>r.coche && r.nom);
   if(!aFaire.length){ toast('Cochez au moins un produit'); return; }
-  const incomplets = aFaire.filter(r=>!r.nom || !r.compo.length);
-  const ok = aFaire.filter(r=>r.nom && r.compo.length);
-  if(!ok.length){ toast('Ajoutez la composition des produits (un ingrédient par ligne)'); return; }
-  await chargerPhotosJour(d);
-  materialiser(d);
-  const photos = photosEffectives(d).filter(p=>p.nom || p.lot || photoCache[p.id]);
-  for(const r of ok){
-    const produit = upsertProduit(r.nom, r.compo);
-    jour(d).productions.push({
-      id: uid('pd'), heure: r.heure || heureNow(), produitId: produit.id, nom: produit.nom,
-      conservation: r.congel ? 'congel' : 'frigo', dlc: calcDLC(d, r.congel ? 'congel' : 'frigo', r.mois),
-      refroidissement: r.refroid ? '+4 °C en moins de 2 h en cellule' : '',
-      ingredients: r.compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; })
-    });
-  }
-  save();
-  dicteeRows = dicteeRows.filter(r=>!ok.includes(r));
-  if(!dicteeRows.length) el('dicteeTexte').value = '';
-  renderDicteeRows(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
-  el('dicteeInfo').textContent = incomplets.length
-    ? incomplets.length + ' produit' + (incomplets.length>1?'s':'') + ' sans composition : à compléter puis enregistrer.' : '';
-  toast('✅ ' + ok.length + ' production' + (ok.length>1?'s':'') + ' enregistrée' + (ok.length>1?'s':'') + ' pour le ' + dateCourt(d));
-  driveAutoJour(d);
+  dicteeRows = [];
+  await enregistrerAuto(aFaire);
 }
 /* reconnaissance vocale du navigateur (Chrome / Safari), en français */
 let reco = null, recoActive = false, recoSilence = null;

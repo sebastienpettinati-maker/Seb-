@@ -289,10 +289,11 @@
   <section class="panel" data-panel="production">
     <section class="card" id="dicteeCard">
       <h2>🎤 Dicter mes productions</h2>
-      <p class="hint">Touchez le micro et dites ce que vous avez fait, par exemple : « tiramisu, quiche lorraine, crème
-         pâtissière et cookies au congélateur ». L'appli retrouve toute seule les ingrédients (vos produits, recettes
-         classiques, sinon recherche en ligne), relie les marchandises du matin et <strong>crée les productions
-         aussitôt</strong> — avec un bouton « Annuler » si besoin.</p>
+      <p class="hint">Touchez le micro et parlez <strong>préparation par préparation</strong> :
+         « <em>Prépa fraisier, composition : génoise, crème mousseline et fraises. Prépa crème pâtissière avec lait, œufs, sucre, maïzena.</em> »
+         La composition que vous dites est enregistrée telle quelle (et retenue pour la prochaine fois). Si vous ne dites que le nom
+         (« tiramisu, quiche lorraine et cookies au congélateur »), l'appli retrouve seule les ingrédients. Les marchandises du matin
+         sont reliées et <strong>les productions créées tout de suite</strong> (bouton Annuler en cas d'erreur).</p>
       <button class="primary bigphoto micro" id="btnMicro" type="button">🎤 Parler</button>
       <div class="field" style="margin-top:12px">
         <textarea id="dicteeTexte" rows="2" placeholder="Ce que vous dites s'écrit ici. Vous pouvez aussi taper, ou utiliser le micro du clavier."></textarea>
@@ -1584,33 +1585,67 @@ function renderProdJour(){
    matin) puis l'enregistre après une relecture rapide.
 ===================================================================== */
 function majusculeInitiale(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+/* mots qui annoncent la composition : « fraisier, composition : génoise, crème mousseline et fraises » */
+const RE_COMPO = /\s*(?:\bc['’]est\s+)?(?:\bcompos[ée]e?s?\s+(?:de|d['’])|\bcompositions?\b\s*:?|\bingr[ée]dients?\b\s*:?|\bil y a dedans\b|\bdedans\b\s*:?|\bqui contient\b|(?:^|\s)[àa] base d(?:e\b|['’])|\bfaite?s?\s+avec\b|\bavec\b|:)\s*/i;
+/* repère heure, congélation et refroidissement, puis les retire du texte */
+function extraireOptions(s){
+  let heure = '';
+  const mh = s.match(/(?:à|vers)\s*(\d{1,2})\s*(?:heures?|h)\s*(\d{2})?/i);
+  if(mh){ heure = String(Math.min(23, parseInt(mh[1],10))).padStart(2,'0') + ':' + (mh[2] || '00'); s = s.replace(mh[0],' '); }
+  const congel = /cong[ée]l|surgel/i.test(s);
+  const refroid = /cellule|refroidi|refroidissement/i.test(s);
+  s = s.replace(/(?:au|en|dans le|dans la|mis(?:e|es)? au)\s*(?:cong[ée]lateur|cong[ée]lo|cellule(?: de refroidissement)?)/gi,' ')
+       .replace(/\b(?:refroidi(?:e|s)?|refroidissement|cong[ée]lat(?:eur)?|surgel[ée]?s?)\b/gi,' ')
+       .replace(/\s+/g,' ').trim();
+  return {s, heure, congel, refroid};
+}
+function nettoyerNomDicte(s){
+  return s.replace(/^(?:(?:j'ai|j’ai|on a|nous avons|il y a eu|il y a|je me suis occup[ée] de|aussi|également|déjà|c['’]est|voici|maintenant)\s*)+/i,'')
+    .replace(/^(?:(?:fait|préparé|produit|réalisé|cuit|monté|montée|fabriqué|sorti|mis en place|lancé)\s*)+/i,'')
+    .replace(/^(?:(?:du|de la|des|de|une|un|le|la|les)\s+|(?:de l|d|l)['’]\s*)+/i,'')
+    .replace(/[\s,:\-–]+(?:c['’]est|qui est|il est|elle est|sa|la|le)?\s*$/i,'')
+    .replace(/\s+/g,' ').trim();
+}
+/* « 200 g de farine » → « Farine » : on garde le nom de l'ingrédient pour la traçabilité */
+function nettoyerIngredient(s){
+  s = s.replace(/^(?:\s*(?:et|plus|ainsi que|puis)\s+)+/i,'')
+       .replace(/^(?:environ\s+)?\d+(?:[.,]\d+)?\s*(?:g|gr|grammes?|kg|kilos?|kilogrammes?|l|litres?|cl|centilitres?|ml|millilitres?|pi[eè]ces?|cuill[eè]res?(?: [àa] (?:soupe|caf[ée]))?)?\b\s*/i,'')
+       .replace(/^(?:un|une|deux|trois|quatre|cinq|six|dix|douze)\s+(?=\S)/i,'')
+       .replace(/^(?:(?:du|de la|des|de|une|un|le|la|les)\s+|(?:de l|d|l)['’]\s*)+/i,'')
+       .replace(/\s+/g,' ').trim();
+  return majusculeInitiale(s);
+}
 function parserDictee(texte){
   let t = String(texte||'').replace(/\s+/g,' ').trim();
   if(!t) return [];
   t = t.replace(/\b(euh+|ben|bon|alors|donc|aujourd'hui|ce matin|cet après-midi|ce midi|hier)\b/gi,' ');
-  const morceaux = t.split(/[,.;\n]+|\s+(?:et puis|puis|ensuite|après|ainsi que|et|plus)\s+/i);
+  /* une préparation par phrase ; « prépa », « ensuite », « puis » ou « point » passent à la suivante */
+  t = t.replace(/\b(?:nouvelle|autre|prochaine)\s+pr[ée]pa(?:ration)?\b|\bpr[ée]pa(?:ration)?s?\s+suivante\b|\bpr[ée]pa(?:ration)?s?\b\s*(?:num[ée]ro\s*\d+|\d+)?\s*:?/gi, '\n')
+       .replace(/\s+point\s+(?!de\b|d['’])/gi, '\n');
+  const segments = t.split(/[.;\n]+|\s+(?:et puis|puis|ensuite|après)\s+/i);
   const res = [];
-  for(let s of morceaux){
-    if(!s) continue;
-    s = s.replace(/\s+/g,' ').trim();
-    if(!s) continue;
-    let heure = '';
-    const mh = s.match(/(?:à|vers)\s*(\d{1,2})\s*(?:heures?|h)\s*(\d{2})?/i);
-    if(mh){
-      heure = String(Math.min(23, parseInt(mh[1],10))).padStart(2,'0') + ':' + (mh[2] || '00');
-      s = s.replace(mh[0],' ');
+  for(let seg of segments){
+    seg = (seg || '').replace(/\s+/g,' ').replace(/^[\s,]+|[\s,]+$/g,'').trim();
+    if(!seg) continue;
+    const m = seg.match(RE_COMPO);
+    if(m && m.index > 1){
+      /* préparation dictée avec sa composition */
+      const o = extraireOptions(seg);
+      const m2 = o.s.match(RE_COMPO);
+      const avant = m2 ? o.s.slice(0, m2.index) : o.s.slice(0, m.index);
+      const apres = m2 ? o.s.slice(m2.index + m2[0].length) : o.s.slice(m.index + m[0].length);
+      const nom = nettoyerNomDicte(avant);
+      const compo = apres.split(/\s*[,+]\s*|\s+(?:et|plus|ainsi que|puis)\s+/i).map(nettoyerIngredient).filter(x=>x.length >= 2);
+      if(nom.length >= 3){ res.push({nom: majusculeInitiale(nom), heure: o.heure, congel: o.congel, refroid: o.refroid, compo}); continue; }
     }
-    const congel = /cong[ée]l|surgel/i.test(s);
-    const refroid = /cellule|refroidi|refroidissement/i.test(s);
-    s = s.replace(/(?:au|en|dans le|dans la)\s*(?:cong[ée]lateur|cong[ée]lo|cellule(?: de refroidissement)?)/gi,' ')
-         .replace(/\b(?:refroidi(?:e|s)?|refroidissement|cong[ée]lat(?:eur)?|surgel[ée]?s?)\b/gi,' ');
-    s = s.replace(/\s+/g,' ').trim();
-    s = s.replace(/^(?:(?:j'ai|j’ai|on a|nous avons|il y a eu|il y a|je me suis occup[ée] de|aussi|également|déjà)\s*)+/i,'')
-         .replace(/^(?:(?:fait|préparé|produit|réalisé|cuit|monté|montée|fabriqué|sorti|mis en place|lancé)\s*)+/i,'')
-         .replace(/^(?:(?:du|de la|des|de|une|un|le|la|les)\s+|(?:de l|d|l)['’]\s*)+/i,'')
-         .replace(/\s+/g,' ').trim();
-    if(s.length < 3) continue;
-    res.push({nom: majusculeInitiale(s), heure, congel, refroid});
+    /* liste de produits sans composition : « tiramisu, quiche lorraine et cookies » */
+    for(let s of seg.split(/,+|\s+(?:ainsi que|et|plus)\s+/i)){
+      if(!s) continue;
+      const o = extraireOptions(s.replace(/\s+/g,' ').trim());
+      const nom = nettoyerNomDicte(o.s);
+      if(nom.length < 3) continue;
+      res.push({nom: majusculeInitiale(nom), heure: o.heure, congel: o.congel, refroid: o.refroid});
+    }
   }
   return res;
 }
@@ -1660,17 +1695,18 @@ let dicteeRows = [];
 async function preparerDictee(){
   const items = parserDictee(el('dicteeTexte').value);
   const rows = items.map(it=>{
-    const p = resoudreProduitDicte(it.nom);
+    const dicte = it.compo && it.compo.length ? it.compo : null;   // composition donnée à voix haute : elle prime
+    const p = resoudreProduitDicte(it.nom) || (dicte ? (produits.find(x=>similarite(x.nom, it.nom) >= 0.75) || null) : null);
     const nom = p ? p.nom : it.nom;
     const n = norm(nom);
-    const classique = p ? null : classiqueDicte(nom);
+    const classique = (p || dicte) ? null : classiqueDicte(nom);
     let heure = it.heure, refroid = it.refroid, congel = it.congel;
     if(n.includes('patissiere')){ refroid = true; if(!heure) heure = '10:00'; }
     if(n.includes('glace') || n.includes('sorbet')) congel = true;
     return {id: uid('dc'), coche: true, nom, heure, refroid, congel,
-            compo: p ? p.ingredients.slice() : (classique ? classique.slice() : []),
+            compo: dicte ? dicte.slice() : p ? p.ingredients.slice() : (classique ? classique.slice() : []),
             mois: (n.includes('glace') || n.includes('sorbet')) ? '12' : '3',
-            etat: p ? 'connu' : (classique ? 'classique' : 'inconnu')};
+            etat: dicte ? 'dicte' : p ? 'connu' : (classique ? 'classique' : 'inconnu')};
   });
   const inconnus = rows.filter(r=>r.etat === 'inconnu');
   if(inconnus.length){
@@ -1745,7 +1781,7 @@ function renderResultatsDictee(){
     if(!pr) continue;
     const row = document.createElement('div'); row.className = 'itemrow'; row.style.alignItems = 'flex-start';
     const bloc = document.createElement('div'); bloc.className = 'grow';
-    const lib = {connu:'✅ connu', classique:'💡 recette classique', internet:'🌐 ' + (c.source || 'en ligne'), inconnu:'⚠️ à compléter'};
+    const lib = {dicte:'🎤 composition dictée', connu:'✅ connu', classique:'💡 recette classique', internet:'🌐 ' + (c.source || 'en ligne'), inconnu:'⚠️ à compléter'};
     const lies = pr.ingredients.filter(i=>i.photoId).length;
     bloc.innerHTML = '<strong>' + esc(pr.nom) + '</strong><span class="src' + (pr.ingredients.length ? '' : ' inconnu') + '">' +
       esc(pr.ingredients.length ? (lib[c.etat] || '✅') : lib.inconnu) + '</span>' +
@@ -1785,7 +1821,8 @@ function renderDicteeRows(){
     const nom = document.createElement('input'); nom.type = 'text'; nom.value = r.nom; nom.style.fontWeight = '700';
     nom.addEventListener('change', ()=>{ r.nom = nom.value.trim(); });
     const hint = document.createElement('div'); hint.className = 'rowhint';
-    hint.textContent = r.etat==='connu' ? '✅ Produit connu — composition retrouvée'
+    hint.textContent = r.etat==='dicte' ? '🎤 Composition dictée — enregistrée telle quelle'
+      : r.etat==='connu' ? '✅ Produit connu — composition retrouvée'
       : r.etat==='classique' ? '💡 Composition classique proposée — à vérifier'
       : r.etat==='internet' ? '🌐 Recette trouvée en ligne (' + (r.source || 'site de cuisine') + ') — à vérifier'
       : '✏️ Ingrédients non trouvés — saisissez-les (un par ligne)';
@@ -1851,7 +1888,7 @@ function basculerMicro(){
   const zone = el('dicteeTexte');
   let base = zone.value ? zone.value.trim() + ', ' : '';
   /* on s'arrête tout seul après ~2,5 s de silence : on parle, on se tait, c'est enregistré */
-  const relancerSilence = ()=>{ clearTimeout(recoSilence); recoSilence = setTimeout(()=>{ if(recoActive && zone.value.trim()) arreterMicro(); }, 2500); };
+  const relancerSilence = ()=>{ clearTimeout(recoSilence); recoSilence = setTimeout(()=>{ if(recoActive && zone.value.trim()) arreterMicro(); }, RE_COMPO.test(zone.value) ? 4500 : 3000); };   // plus de temps quand on énumère une composition
   reco.onresult = ev=>{
     let final = '', interim = '';
     for(let i=0;i<ev.results.length;i++){

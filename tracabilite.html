@@ -101,6 +101,12 @@
   button.small{padding:8px 14px;min-height:38px;font-size:.84rem}
   button.ghost{border:none;background:none;color:var(--ink-3);padding:4px 9px;min-height:0;font-size:1.05rem;box-shadow:none}
   button.ghost:hover{color:var(--bad);background:var(--bad-bg);transform:none;box-shadow:none}
+  button.micro{font-size:1.25rem;padding:20px;min-height:72px}
+  button.micro.rec{background:linear-gradient(135deg,#c0392b 0%,#e05252 100%);box-shadow:0 0 0 6px rgba(224,82,82,.22);animation:pulse 1.4s ease-in-out infinite}
+  @keyframes pulse{50%{box-shadow:0 0 0 12px rgba(224,82,82,.08)}}
+  @media (prefers-reduced-motion: reduce){button.micro.rec{animation:none}}
+  .src{display:inline-block;font-size:.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:var(--accent-soft);color:var(--accent);margin-left:6px;vertical-align:middle}
+  .src.inconnu{background:rgba(244,168,20,.16);color:#9a6400}
   button.bigphoto{width:100%;justify-content:center;display:flex;align-items:center;gap:10px;
     font-size:1.05rem;padding:16px}
 
@@ -282,17 +288,21 @@
   <!-- ==================== Onglet PRODUCTION ==================== -->
   <section class="panel" data-panel="production">
     <section class="card" id="dicteeCard">
-      <h2>🎤 Dicter ma journée</h2>
-      <p class="hint">Appuyez sur le micro et dites ce que vous avez fait, par exemple : « ce matin j'ai fait un tiramisu, de la
-         crème pâtissière à 10 heures, puis des quiches lorraine ». L'appli range chaque produit et retrouve sa composition.
-         Vous pouvez aussi utiliser le micro du clavier du téléphone.</p>
-      <div class="recipe-actions" style="margin-top:0">
-        <button class="primary" id="btnMicro" type="button">🎤 Dicter</button>
-        <button class="small" id="btnAnalyserDictee" type="button">🔎 Analyser le texte</button>
-        <button class="ghost" id="btnEffacerDictee" type="button" title="Effacer la dictée">✕</button>
-      </div>
+      <h2>🎤 Dicter mes productions</h2>
+      <p class="hint">Touchez le micro et dites ce que vous avez fait, par exemple : « tiramisu, quiche lorraine, crème
+         pâtissière et cookies au congélateur ». L'appli retrouve toute seule les ingrédients (vos produits, recettes
+         classiques, sinon recherche en ligne), relie les marchandises du matin et <strong>crée les productions
+         aussitôt</strong> — avec un bouton « Annuler » si besoin.</p>
+      <button class="primary bigphoto micro" id="btnMicro" type="button">🎤 Parler</button>
       <div class="field" style="margin-top:12px">
-        <textarea id="dicteeTexte" placeholder="Votre dictée apparaît ici — vous pouvez la corriger au clavier."></textarea>
+        <textarea id="dicteeTexte" rows="2" placeholder="Ce que vous dites s'écrit ici. Vous pouvez aussi taper, ou utiliser le micro du clavier."></textarea>
+      </div>
+      <div class="recipe-actions" style="margin-top:6px">
+        <button class="small" id="btnAnalyserDictee" type="button">⚡ Créer depuis le texte</button>
+        <button class="ghost" id="btnEffacerDictee" type="button" title="Effacer la dictée">✕</button>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600;margin-left:auto">
+          <input type="checkbox" id="dicteeRelire"> Relire avant d'enregistrer
+        </label>
       </div>
       <p class="footnote" id="dicteeInfo" style="margin:6px 0 0"></p>
       <div id="dicteeLignes"></div>
@@ -308,13 +318,9 @@
       <div class="toolbar">
         <div class="field"><label for="jourProd">Journée</label><input type="date" id="jourProd"></div>
         <div class="field"><label for="heureProd">Heure de fabrication</label><input type="time" id="heureProd" style="width:130px"></div>
-        <div class="field" style="flex:1;min-width:200px">
-          <label for="selProduit">Produits déjà enregistrés</label>
-          <select id="selProduit"><option value="">— choisir dans la liste —</option></select>
-        </div>
       </div>
       <div class="field" style="margin-top:12px">
-        <label for="nomProduit">… ou nouveau produit</label>
+        <label for="nomProduit">Produit réalisé</label>
         <input type="text" id="nomProduit" list="dlProduits" placeholder="ex. Tiramisu, quiche lorraine…" autocomplete="off">
         <datalist id="dlProduits"></datalist>
       </div>
@@ -1375,8 +1381,6 @@ function produitParNom(nom){
 function renderDlProduits(){
   const tri = [...produits].sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
   el('dlProduits').innerHTML = tri.map(p=>`<option value="${esc(p.nom)}">`).join('');
-  el('selProduit').innerHTML = '<option value="">— choisir dans la liste —</option>' +
-    tri.map(p=>`<option value="${esc(p.nom)}">${esc(p.nom)} (${p.ingredients.length} ingr.)</option>`).join('');
 }
 /* « je mets mon produit et tu me sors la compo » :
    1) produit déjà enregistré et validé → sa composition ;
@@ -1539,7 +1543,7 @@ function enregistrerProduction(){
   });
   save();
   el('nomProduit').value = ''; el('compoTexte').value = ''; el('compoInfo').textContent = '';
-  el('selProduit').value = ''; derniereAuto = '';
+  derniereAuto = '';
   el('refroidChk').checked = false; el('heureProd').value = heureNow();
   liensSel = {};
   renderDlProduits(); renderLiens(); renderProdJour(); renderProduits(); renderHisto();
@@ -1610,33 +1614,164 @@ function parserDictee(texte){
   }
   return res;
 }
+/* ressemblance entre deux noms (0 à 1), tolérante aux erreurs de la reconnaissance
+   vocale : « tira misu » ≈ « Tiramisu », « crème patissière » ≈ « Crème pâtissière » */
+function similarite(a, b){
+  a = norm(a).replace(/[^a-z0-9]/g, ''); b = norm(b).replace(/[^a-z0-9]/g, '');
+  if(!a || !b) return 0;
+  if(a === b) return 1;
+  if(a.length < 3 || b.length < 3) return 0;
+  const bigr = s=>{ const m = new Map(); for(let i=0;i<s.length-1;i++){ const k = s.slice(i, i+2); m.set(k, (m.get(k)||0) + 1); } return m; };
+  const A = bigr(a), B = bigr(b); let commun = 0;
+  for(const [k, v] of A) commun += Math.min(v, B.get(k) || 0);
+  return 2 * commun / (a.length - 1 + b.length - 1);
+}
 function resoudreProduitDicte(nom){
   const k = norm(nom);
   let p = produitParNom(nom);
   if(!p && k.length >= 4){
     p = produits.find(x=>{ const n = norm(x.nom); return n.length >= 4 && (n.includes(k) || k.includes(n)); }) || null;
   }
-  return p;
+  if(!p){   // erreurs de reconnaissance : le produit de la bibliothèque le plus ressemblant
+    let best = null, score = 0;
+    for(const x of produits){ const sc = similarite(nom, x.nom); if(sc > score){ score = sc; best = x; } }
+    if(score >= 0.75) p = best;
+  }
+  return p && p.ingredients && p.ingredients.length ? p : null;
+}
+function classiqueDicte(nom){
+  const c = trouverCompoClassique(nom);
+  if(c) return c;
+  let best = null, score = 0;
+  for(const e of BASE_COMPOS) for(const kw of e.k){ const sc = similarite(nom, kw); if(sc > score){ score = sc; best = e; } }
+  return score >= 0.78 ? best.i : null;
+}
+const avecDelai = (promesse, ms)=>Promise.race([promesse, new Promise(r=>setTimeout(()=>r(null), ms))]);
+async function recetteEnLigneDicte(nom){
+  const cle = norm(nom);
+  if(cle in recettesTrouvees) return recettesTrouvees[cle];
+  let res = null;
+  try{ res = await avecDelai(chercherRecetteEnLigne(nom), 8000); }catch(e){ res = null; }
+  recettesTrouvees[cle] = res;
+  return res;
 }
 let dicteeRows = [];
-function analyserDictee(){
+/* transforme la dictée en lignes de production, ingrédients compris */
+async function preparerDictee(){
   const items = parserDictee(el('dicteeTexte').value);
-  dicteeRows = items.map(it=>{
+  const rows = items.map(it=>{
     const p = resoudreProduitDicte(it.nom);
     const nom = p ? p.nom : it.nom;
     const n = norm(nom);
-    let compo = p ? p.ingredients.slice() : (trouverCompoClassique(nom) || []);
+    const classique = p ? null : classiqueDicte(nom);
     let heure = it.heure, refroid = it.refroid, congel = it.congel;
     if(n.includes('patissiere')){ refroid = true; if(!heure) heure = '10:00'; }
     if(n.includes('glace') || n.includes('sorbet')) congel = true;
-    return {id: uid('dc'), coche: true, nom, compo, heure, refroid, congel,
+    return {id: uid('dc'), coche: true, nom, heure, refroid, congel,
+            compo: p ? p.ingredients.slice() : (classique ? classique.slice() : []),
             mois: (n.includes('glace') || n.includes('sorbet')) ? '12' : '3',
-            etat: p ? 'connu' : (compo.length ? 'classique' : 'inconnu')};
+            etat: p ? 'connu' : (classique ? 'classique' : 'inconnu')};
   });
-  el('dicteeInfo').textContent = dicteeRows.length
-    ? dicteeRows.length + ' produit' + (dicteeRows.length>1?'s':'') + ' repéré' + (dicteeRows.length>1?'s':'') + ' — vérifiez, corrigez si besoin, puis enregistrez.'
-    : 'Aucun produit repéré : dites par exemple « j\'ai fait un tiramisu et des quiches ».';
-  renderDicteeRows();
+  const inconnus = rows.filter(r=>r.etat === 'inconnu');
+  if(inconnus.length){
+    el('dicteeInfo').textContent = '🌐 Recherche des ingrédients en ligne (' + inconnus.length + ')…';
+    await Promise.all(inconnus.map(async r=>{
+      const res = await recetteEnLigneDicte(r.nom);
+      if(res && res.ingredients && res.ingredients.length){ r.compo = res.ingredients.slice(); r.etat = 'internet'; r.source = res.source; }
+    }));
+  }
+  return rows;
+}
+async function traiterDictee(){
+  if(!el('dicteeTexte').value.trim()){ toast('Dites ou tapez d\'abord vos produits'); return; }
+  el('dicteeInfo').textContent = '⏳ Analyse…';
+  const rows = await preparerDictee();
+  if(!rows.length){
+    el('dicteeInfo').textContent = 'Aucun produit repéré : dites par exemple « tiramisu, quiche lorraine et crème pâtissière ».';
+    return;
+  }
+  if(el('dicteeRelire').checked){
+    dicteeCrees = [];
+    dicteeRows = rows;
+    el('dicteeInfo').textContent = rows.length + ' produit' + (rows.length>1?'s':'') + ' repéré' + (rows.length>1?'s':'') + ' — vérifiez puis enregistrez.';
+    renderDicteeRows();
+    return;
+  }
+  await enregistrerAuto(rows);
+}
+/* mode rapide : tout est créé tout de suite, « Annuler » remet comme avant */
+let dicteeCrees = [];
+async function enregistrerAuto(rows){
+  const d = jourProd();
+  await chargerPhotosJour(d);
+  materialiser(d);
+  const photos = photosEffectives(d).filter(p=>p.nom || p.lot || photoCache[p.id]);
+  const avantProd = jour(d).productions.slice(), avantLib = JSON.parse(JSON.stringify(produits));
+  const crees = [];
+  for(const r of rows){
+    const produit = r.compo.length ? upsertProduit(r.nom, r.compo) : null;   // sans ingrédients : pas d'entrée vide dans la bibliothèque
+    const prod = {
+      id: uid('pd'), heure: r.heure || heureNow(), produitId: produit ? produit.id : '', nom: produit ? produit.nom : r.nom,
+      conservation: r.congel ? 'congel' : 'frigo', dlc: calcDLC(d, r.congel ? 'congel' : 'frigo', r.mois),
+      refroidissement: r.refroid ? '+4 °C en moins de 2 h en cellule' : '',
+      ingredients: r.compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; })
+    };
+    jour(d).productions.push(prod);
+    crees.push({prodId: prod.id, d, etat: r.etat, source: r.source});
+  }
+  save();
+  dicteeCrees = crees; dicteeRows = [];
+  el('dicteeTexte').value = '';
+  renderDicteeRows(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
+  renderResultatsDictee();
+  const n = crees.length, aCompleter = rows.filter(r=>!r.compo.length).length;
+  el('dicteeInfo').textContent = '✅ ' + n + ' production' + (n>1?'s':'') + ' créée' + (n>1?'s':'') + ' pour le ' + dateCourt(d).replace(/\.$/, '') +
+    (aCompleter ? ' — ' + aCompleter + ' sans ingrédients trouvés, à compléter ci-dessous.' : '.');
+  annulable('✅ ' + n + ' production' + (n>1?'s':'') + ' créée' + (n>1?'s':''), ()=>{
+    jour(d).productions = avantProd; produits = avantLib; save();
+    dicteeCrees = []; renderResultatsDictee(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
+    el('dicteeInfo').textContent = 'Dictée annulée.';
+  });
+  driveAutoJour(d);
+}
+/* récapitulatif de ce qui vient d'être créé ; les produits sans ingrédients
+   peuvent être complétés sur place */
+function renderResultatsDictee(){
+  const box = el('dicteeLignes');
+  if(dicteeRows.length) return;   // mode relecture : la liste de relecture a la priorité
+  box.innerHTML = '';
+  for(const c of dicteeCrees){
+    const pr = (jour(c.d).productions || []).find(x=>x.id === c.prodId);
+    if(!pr) continue;
+    const row = document.createElement('div'); row.className = 'itemrow'; row.style.alignItems = 'flex-start';
+    const bloc = document.createElement('div'); bloc.className = 'grow';
+    const lib = {connu:'✅ connu', classique:'💡 recette classique', internet:'🌐 ' + (c.source || 'en ligne'), inconnu:'⚠️ à compléter'};
+    const lies = pr.ingredients.filter(i=>i.photoId).length;
+    bloc.innerHTML = '<strong>' + esc(pr.nom) + '</strong><span class="src' + (pr.ingredients.length ? '' : ' inconnu') + '">' +
+      esc(pr.ingredients.length ? (lib[c.etat] || '✅') : lib.inconnu) + '</span>' +
+      '<div class="rowhint">' + esc(pr.heure) + ' · ' + (pr.conservation === 'congel' ? '🧊 congélateur' : '❄️ frigo') +
+      (pr.refroidissement ? ' · refroidi cellule' : '') + (pr.ingredients.length
+        ? ' · ' + pr.ingredients.length + ' ingrédients (' + lies + ' reliés aux photos) : ' + esc(pr.ingredients.map(i=>i.nom).slice(0,6).join(', ')) + (pr.ingredients.length > 6 ? '…' : '')
+        : '') + '</div>';
+    if(!pr.ingredients.length){
+      const ta = document.createElement('textarea'); ta.rows = 3; ta.placeholder = 'Ingrédients, un par ligne'; ta.style.marginTop = '6px';
+      const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'small'; bt.textContent = '💾 Enregistrer les ingrédients'; bt.style.marginTop = '6px';
+      bt.addEventListener('click', async ()=>{
+        const compo = ta.value.split('\n').map(x=>x.trim()).filter(Boolean);
+        if(!compo.length){ toast('Un ingrédient par ligne'); return; }
+        await chargerPhotosJour(c.d);
+        const photos = photosEffectives(c.d).filter(p=>p.nom || p.lot || photoCache[p.id]);
+        const produit = upsertProduit(pr.nom, compo);
+        pr.produitId = produit.id;
+        pr.ingredients = compo.map(ing=>{ const ph = meilleurePhoto(ing, photos); return {nom: ing, photoId: ph ? ph.id : ''}; });
+        save(); renderResultatsDictee(); renderDlProduits(); renderProdJour(); renderProduits(); renderHisto();
+        toast('💾 Ingrédients de « ' + pr.nom + ' » enregistrés — retenus pour la prochaine fois');
+      });
+      bloc.append(ta, bt);
+    }
+    row.appendChild(bloc);
+    box.appendChild(row);
+  }
 }
 function renderDicteeRows(){
   const box = el('dicteeLignes');
@@ -1652,7 +1787,8 @@ function renderDicteeRows(){
     const hint = document.createElement('div'); hint.className = 'rowhint';
     hint.textContent = r.etat==='connu' ? '✅ Produit connu — composition retrouvée'
       : r.etat==='classique' ? '💡 Composition classique proposée — à vérifier'
-      : '✏️ Nouveau produit — saisissez sa composition (un ingrédient par ligne)';
+      : r.etat==='internet' ? '🌐 Recette trouvée en ligne (' + (r.source || 'site de cuisine') + ') — à vérifier'
+      : '✏️ Ingrédients non trouvés — saisissez-les (un par ligne)';
     const compo = document.createElement('textarea'); compo.value = r.compo.join('\n'); compo.rows = 3; compo.style.marginTop = '6px';
     compo.placeholder = 'Un ingrédient par ligne';
     compo.addEventListener('input', ()=>{ r.compo = compo.value.split('\n').map(s=>s.trim()).filter(Boolean); });
@@ -1704,22 +1840,26 @@ async function enregistrerDictee(){
   driveAutoJour(d);
 }
 /* reconnaissance vocale du navigateur (Chrome / Safari), en français */
-let reco = null, recoActive = false;
+let reco = null, recoActive = false, recoSilence = null;
+function arreterMicro(){ recoActive = false; clearTimeout(recoSilence); try{ reco && reco.stop(); }catch(e){} }
 function basculerMicro(){
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  if(!SR){ toast('Dictée non disponible ici : utilisez le micro du clavier du téléphone'); el('dicteeTexte').focus(); return; }
-  if(recoActive){ recoActive = false; try{ reco.stop(); }catch(e){} return; }
+  if(!SR){ toast('🎤 Touchez le micro du clavier pour dicter, puis « Créer depuis le texte »'); el('dicteeTexte').focus(); return; }
+  if(recoActive){ arreterMicro(); return; }
   reco = new SR();
   reco.lang = 'fr-FR'; reco.continuous = true; reco.interimResults = true;
   const zone = el('dicteeTexte');
-  let base = zone.value ? zone.value.trim() + ' ' : '';
+  let base = zone.value ? zone.value.trim() + ', ' : '';
+  /* on s'arrête tout seul après ~2,5 s de silence : on parle, on se tait, c'est enregistré */
+  const relancerSilence = ()=>{ clearTimeout(recoSilence); recoSilence = setTimeout(()=>{ if(recoActive && zone.value.trim()) arreterMicro(); }, 2500); };
   reco.onresult = ev=>{
     let final = '', interim = '';
     for(let i=0;i<ev.results.length;i++){
       const tr = ev.results[i][0].transcript;
-      if(ev.results[i].isFinal) final += tr + ' '; else interim += tr;
+      if(ev.results[i].isFinal) final += tr + ', '; else interim += tr;
     }
-    zone.value = (base + final + interim).trim();
+    zone.value = (base + final + interim).replace(/,\s*$/, '').trim();
+    relancerSilence();
   };
   reco.onerror = ev=>{
     if(ev.error === 'not-allowed' || ev.error === 'service-not-allowed'){
@@ -1727,10 +1867,12 @@ function basculerMicro(){
     }
   };
   reco.onend = ()=>{
-    if(recoActive){ base = zone.value ? zone.value.trim() + ' ' : ''; try{ reco.start(); }catch(e){ recoActive = false; } }
-    if(!recoActive){ el('btnMicro').textContent = '🎤 Dicter'; el('btnMicro').classList.remove('rec'); if(zone.value.trim()) analyserDictee(); }
+    if(recoActive){ base = zone.value ? zone.value.trim() + ', ' : ''; try{ reco.start(); return; }catch(e){ recoActive = false; } }
+    clearTimeout(recoSilence);
+    el('btnMicro').textContent = '🎤 Parler'; el('btnMicro').classList.remove('rec');
+    if(zone.value.trim()) traiterDictee();
   };
-  try{ reco.start(); recoActive = true; el('btnMicro').textContent = '⏹ Terminer la dictée'; el('btnMicro').classList.add('rec'); }
+  try{ reco.start(); recoActive = true; el('btnMicro').textContent = '⏹ J\'ai fini'; el('btnMicro').classList.add('rec'); el('dicteeInfo').textContent = '🎤 Je vous écoute… (arrêt automatique après un silence)'; }
   catch(e){ toast('Impossible de démarrer le micro'); }
 }
 
@@ -2976,12 +3118,6 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   el('jourMatin').addEventListener('change', async ()=>{ await chargerPhotosJour(jourMatin()); renderPhotos(); });
 
   /* production */
-  el('selProduit').addEventListener('change', ()=>{
-    if(!el('selProduit').value) return;
-    el('nomProduit').value = el('selProduit').value;
-    el('compoTexte').value = '';
-    chargerCompo();
-  });
   el('nomProduit').addEventListener('change', chargerCompo);
   el('nomProduit').addEventListener('blur', chargerCompo);
   el('btnRecette').addEventListener('click', ()=>rechercherRecette(true));
@@ -2999,9 +3135,11 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   majBandeauInstall();
   try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // évite que le navigateur efface les photos
   el('btnMicro').addEventListener('click', basculerMicro);
-  el('btnAnalyserDictee').addEventListener('click', analyserDictee);
+  el('btnAnalyserDictee').addEventListener('click', traiterDictee);
+  try{ el('dicteeRelire').checked = localStorage.getItem('trac_dictee_relire') === '1'; }catch(e){}
+  el('dicteeRelire').addEventListener('change', ()=>{ try{ localStorage.setItem('trac_dictee_relire', el('dicteeRelire').checked ? '1' : '0'); }catch(e){} });
   el('btnEnregistrerDictee').addEventListener('click', enregistrerDictee);
-  el('btnEffacerDictee').addEventListener('click', ()=>{ el('dicteeTexte').value=''; dicteeRows=[]; el('dicteeInfo').textContent=''; renderDicteeRows(); });
+  el('btnEffacerDictee').addEventListener('click', ()=>{ el('dicteeTexte').value=''; dicteeRows=[]; dicteeCrees=[]; el('dicteeInfo').textContent=''; renderDicteeRows(); renderResultatsDictee(); });
   majDLC();
 
   /* entremets */

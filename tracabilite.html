@@ -6,7 +6,8 @@
 <title>Traçabilité — photos du matin &amp; productions</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
 <link rel="manifest" href="tracabilite.webmanifest">
-<link rel="apple-touch-icon" href="tracabilite-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="tracabilite-180.png">
+<meta name="apple-mobile-web-app-title" content="Traçabilité">
 <meta name="theme-color" content="#2e8b57">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -220,6 +221,16 @@
 </header>
 
 <main class="wrap">
+
+  <div id="installBandeau" class="card" hidden style="gap:10px;align-items:center;flex-wrap:wrap">
+    <img src="tracabilite-180.png" alt="" width="44" height="44" style="border-radius:11px;flex:none">
+    <div class="grow" style="flex:1;min-width:170px">
+      <strong>Installer l'application</strong>
+      <div class="rowhint" id="installTexte">Une vraie icône sur l'écran d'accueil, ouverture en plein écran.</div>
+    </div>
+    <button class="primary small" id="btnInstaller" type="button">📲 Installer</button>
+    <button class="ghost" id="btnInstallFermer" type="button" title="Plus tard">✕</button>
+  </div>
 
   <!-- ==================== Onglet PHOTOS DU MATIN ==================== -->
   <section class="panel" data-panel="matin">
@@ -743,21 +754,46 @@ async function photoDel(id){
     });
   }catch(e){}
 }
-/* lecture d'une photo, redressée par le navigateur puis réduite (≤ 1400 px, JPEG) */
-function lirePhoto(file){
+function reduireVersJpeg(source, w, h){
+  const k = Math.min(1, 1400/Math.max(w, h));
+  const cv = document.createElement('canvas');
+  cv.width = Math.max(1, Math.round(w*k)); cv.height = Math.max(1, Math.round(h*k));
+  cv.getContext('2d').drawImage(source, 0, 0, cv.width, cv.height);
+  const url = cv.toDataURL('image/jpeg', .8);
+  if(!url || url.length < 100) throw new Error('image trop grande pour cet appareil');
+  return url;
+}
+function lireFichierBrut(file){
   return new Promise((res, rej)=>{
-    const img = new Image();
-    img.onload = ()=>{
-      const max = 1400, k = Math.min(1, max/Math.max(img.width, img.height));
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(img.width*k); cv.height = Math.round(img.height*k);
-      cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
-      URL.revokeObjectURL(img.src);
-      res(cv.toDataURL('image/jpeg', .8));
-    };
-    img.onerror = ()=>{ URL.revokeObjectURL(img.src); rej(new Error('image illisible')); };
-    img.src = URL.createObjectURL(file);
+    const fr = new FileReader();
+    fr.onload = ()=>res(fr.result); fr.onerror = ()=>rej(fr.error || new Error('lecture impossible'));
+    fr.readAsDataURL(file);
   });
+}
+/* lecture d'une photo : 1) redressée + réduite à 1400 px, 2) décodage par le navigateur,
+   3) en dernier recours la photo d'origine est gardée telle quelle — elle n'est jamais perdue */
+async function lirePhoto(file){
+  try{
+    return await new Promise((res, rej)=>{
+      const img = new Image();
+      img.onload = ()=>{ try{ res(reduireVersJpeg(img, img.naturalWidth || img.width, img.naturalHeight || img.height)); }
+                         catch(e){ rej(e); } finally { URL.revokeObjectURL(img.src); } };
+      img.onerror = ()=>{ URL.revokeObjectURL(img.src); rej(new Error('image illisible')); };
+      img.src = URL.createObjectURL(file);
+    });
+  }catch(e1){
+    try{
+      if(window.createImageBitmap){
+        const bmp = await createImageBitmap(file);
+        const url = reduireVersJpeg(bmp, bmp.width, bmp.height);
+        if(bmp.close) bmp.close();
+        return url;
+      }
+    }catch(e2){ /* on tente la lecture brute */ }
+    const brut = await lireFichierBrut(file);
+    if(!/^data:image\//.test(brut)) throw e1;
+    return brut;
+  }
 }
 async function chargerPhotosJour(d){
   materialiser(d);   // reprend les photos de la veille si la journée est vide
@@ -982,9 +1018,9 @@ async function ajouterPhoto(file){
     }
     jour(d).photos.push(p);
     save(); renderPhotos(); renderLiens();
-    if(p.nom) toast('✅ ' + p.nom + ' — photo mise à jour');
+    toast(p.nom ? '✅ ' + p.nom + ' — photo mise à jour' : '📷 Photo enregistrée');
     analysePhoto(p);   // lecture automatique : produit (si case vide), n° de lot, DLC
-  }catch(e){ pendingCase = null; toast('⚠️ Photo illisible, réessayez'); }
+  }catch(e){ pendingCase = null; toast('⚠️ Photo non enregistrée (' + ((e && (e.message || e.name)) || 'erreur') + ') — réessayez'); }
 }
 
 /* ---- reconnaissance du n° de lot (Tesseract, chargé à la demande,
@@ -1696,6 +1732,32 @@ function basculerMicro(){
   };
   try{ reco.start(); recoActive = true; el('btnMicro').textContent = '⏹ Terminer la dictée'; el('btnMicro').classList.add('rec'); }
   catch(e){ toast('Impossible de démarrer le micro'); }
+}
+
+/* =====================================================================
+   📲 INSTALLATION comme une vraie application (icône sur l'écran d'accueil)
+===================================================================== */
+let installEvt = null;
+const dejaInstallee = ()=> (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+const surIOS = ()=> /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function majBandeauInstall(){
+  const bar = el('installBandeau'); if(!bar) return;
+  let ferme = false; try{ ferme = localStorage.getItem('trac_install_ferme') === '1'; }catch(e){}
+  const possible = !!installEvt || surIOS();
+  bar.hidden = dejaInstallee() || ferme || !possible;
+  bar.style.display = bar.hidden ? 'none' : 'flex';
+  if(!installEvt && surIOS()){
+    el('installTexte').textContent = 'Dans Safari : touchez le bouton Partager ⬆️ puis « Sur l\'écran d\'accueil ».';
+    el('btnInstaller').hidden = true;
+  }
+}
+window.addEventListener('beforeinstallprompt', e=>{ e.preventDefault(); installEvt = e; majBandeauInstall(); });
+window.addEventListener('appinstalled', ()=>{ installEvt = null; majBandeauInstall(); toast('✅ Application installée'); });
+async function installerAppli(){
+  if(!installEvt){ toast('Utilisez le menu du navigateur : « Installer l\'application »'); return; }
+  installEvt.prompt();
+  try{ await installEvt.userChoice; }catch(e){}
+  installEvt = null; majBandeauInstall();
 }
 
 /* =====================================================================
@@ -2932,6 +2994,10 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   el('selConserv').addEventListener('change', majDLC);
   el('selCongelMois').addEventListener('change', majDLC);
   el('btnEnregistrerProd').addEventListener('click', enregistrerProduction);
+  el('btnInstaller').addEventListener('click', installerAppli);
+  el('btnInstallFermer').addEventListener('click', ()=>{ try{ localStorage.setItem('trac_install_ferme','1'); }catch(e){} majBandeauInstall(); });
+  majBandeauInstall();
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}   // évite que le navigateur efface les photos
   el('btnMicro').addEventListener('click', basculerMicro);
   el('btnAnalyserDictee').addEventListener('click', analyserDictee);
   el('btnEnregistrerDictee').addEventListener('click', enregistrerDictee);

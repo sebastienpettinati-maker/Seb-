@@ -75,6 +75,11 @@
   .card h2::before{content:"";flex:0 0 auto;width:4px;height:16px;border-radius:3px;background:var(--grad)}
   .card h2::after{content:"";flex:1;height:1px;background:var(--grid);min-width:24px}
   .hint{font-size:.85rem;color:var(--ink-2);margin:0 0 14px;max-width:80ch}
+  /* explications longues : 2 lignes, « Lire la suite » pour le reste */
+  .hint.repli{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:4px}
+  button.suite{background:none;border:none;box-shadow:none;padding:2px 0;margin:0 0 12px;min-height:0;font-size:.8rem;font-weight:700;color:var(--accent, #2e8b57);cursor:pointer}
+  button.suite:hover{transform:none;box-shadow:none;background:none}
+  .alertePerime{margin-top:4px;font-size:.8rem;font-weight:700;color:var(--bad);background:var(--bad-bg);border-radius:8px;padding:4px 8px}
   .footnote{font-size:.8rem;color:var(--ink-3)}
 
   /* --- formulaires --- */
@@ -200,10 +205,12 @@
       border-top:1px solid var(--grid);padding:6px 4px calc(6px + env(safe-area-inset-bottom));
       justify-content:flex-start;overflow-x:auto;-webkit-overflow-scrolling:touch}
     nav.tabs::-webkit-scrollbar{display:none}
-    .tab{flex:0 0 auto;flex-direction:column;gap:2px;padding:8px 11px 6px;font-size:.66rem;position:relative;border-radius:14px}
+    .tab{flex:1 1 0;min-width:0;flex-direction:column;gap:2px;padding:8px 2px 6px;font-size:.62rem;position:relative;border-radius:14px;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .tab .lbl{max-width:100%;overflow:hidden;text-overflow:ellipsis}
     .tab .ico{font-size:1.3rem;transition:transform .15s}
     .tab.active .ico{transform:translateY(-1px) scale(1.08)}
-    .tab.active::before{content:"";position:absolute;top:0;left:12px;right:12px;height:3px;border-radius:0 0 3px 3px;background:var(--grad)}
+    .tab.active::before{content:"";position:absolute;top:0;left:18%;right:18%;height:3px;border-radius:0 0 3px 3px;background:var(--grad)}
     .wrap{padding:14px 14px 110px}
     .card{padding:16px;border-radius:16px}
   }
@@ -305,6 +312,9 @@
         <button class="ghost" id="btnEffacerDictee" type="button" title="Effacer la dictée">✕</button>
         <label style="display:flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600;margin-left:auto">
           <input type="checkbox" id="dicteeRelire"> Relire avant d'enregistrer
+        </label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:.84rem;font-weight:600">
+          <input type="checkbox" id="dicteeVoix" checked> 🔊 Réponse à voix haute
         </label>
       </div>
       <p class="footnote" id="dicteeInfo" style="margin:6px 0 0"></p>
@@ -1502,22 +1512,47 @@ function majDLC(){
     new Date(dlcCourante()+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'long',year:'numeric'});
 }
 /* lien automatique ingrédient → photo du matin qui porte le même nom */
+/* rapprochement ingrédient ↔ marchandise photographiée, tolérant :
+   « oeufs » = « Œufs », « Jaunes d'œufs » → Œufs, pluriels, quelques équivalences de labo */
+const EQUIVALENCES = [
+  [/\b(?:jaunes?|blancs?) d ?oeufs?\b|\boeufs? entiers?\b|\bovoproduits?\b/g, 'oeuf'],
+  [/\bcreme (?:liquide|entiere|fleurette|uht|35|30)\b(?: \d+)?/g, 'creme liquide'],
+  [/\bmaizena\b|\bfecule de mais\b|\bamidon de mais\b/g, 'maizena'],
+  [/\bcouverture\b/g, 'chocolat'],
+];
+const MOTS_VIDES = new Set(['de','du','des','la','le','les','au','aux','a','en','et','d','l','pour','bio','aop','aoc','igp','extra','maison']);
+function cleMatch(s){
+  let t = norm(s).replace(/œ/g,'oe').replace(/æ/g,'ae').replace(/['’`]/g,' ').replace(/[^a-z0-9 %]/g,' ').replace(/\s+/g,' ').trim();
+  for(const [re, rep] of EQUIVALENCES) t = t.replace(re, rep);
+  return t.split(' ').filter(w=>w && !MOTS_VIDES.has(w) && !/^\d+%?$/.test(w)).map(w=>w.length > 3 ? w.replace(/(?:s|x)$/,'') : w);
+}
 function scoreMatch(ing, photoNom){
-  const a = norm(ing), b = norm(photoNom);
-  if(!a || !b) return 0;
+  const A = cleMatch(ing), B = cleMatch(photoNom);
+  if(!A.length || !B.length) return 0;
+  const a = A.join(' '), b = B.join(' ');
   if(a === b) return 3;
-  if(a.includes(b) || b.includes(a)) return 2;
-  const mots = new Set(a.split(' ').filter(w=>w.length>=4));
-  for(const w of b.split(' ')) if(mots.has(w)) return 1;
+  if((' '+a+' ').includes(' '+b+' ') || (' '+b+' ').includes(' '+a+' ')) return 2;
+  const setA = new Set(A.filter(w=>w.length >= 4));
+  for(const w of B) if(w.length >= 4 && setA.has(w)) return 1;
   return 0;
 }
-function meilleurePhoto(ing, photos){
+/* à score égal : d'abord une marchandise encore dans sa DLC, puis la plus récente */
+function meilleurePhoto(ing, photos, jourRef){
+  const ref = jourRef || (typeof jourProd === 'function' ? jourProd() : '');
   let best = null, bestScore = 0;
   for(const p of photos){
-    const s = scoreMatch(ing, p.nom);
-    if(s > bestScore){ bestScore = s; best = p; }
+    let s = scoreMatch(ing, p.nom);
+    if(!s) continue;
+    s += (p.dlc && ref && p.dlc < ref) ? 0 : 0.5;
+    if(s > bestScore || (s === bestScore && best && String(p.heure || '') > String(best.heure || ''))){ bestScore = s; best = p; }
   }
   return best;
+}
+/* marchandises périmées utilisées dans une production (DLC avant le jour de fabrication) */
+function ingredientsPerimes(pr, d, photos){
+  const parId = {}; for(const p of photos) parId[p.id] = p;
+  return (pr.ingredients || []).map(i=>({i, p: parId[i.photoId]})).filter(x=>x.p && x.p.dlc && x.p.dlc < d)
+    .map(x=>x.i.nom + ' (lot ' + (x.p.lot || '—') + ', DLC ' + dateCourt(x.p.dlc).replace(/\.$/, '') + ')');
 }
 function renderLiens(){
   const compo = compoCourante();
@@ -1575,12 +1610,15 @@ function enregistrerProduction(){
     ingredients: compo.map(ing=>({nom: ing, photoId: liensSel[norm(ing)] || ''}))
   });
   save();
+  const perimesM = ingredientsPerimes(jour(d).productions[jour(d).productions.length-1], d, photosEffectives(d));
   el('nomProduit').value = ''; el('compoTexte').value = ''; el('compoInfo').textContent = '';
   derniereAuto = '';
   el('refroidChk').checked = false; el('heureProd').value = heureNow();
   liensSel = {};
   renderDlProduits(); renderLiens(); renderProdJour(); renderProduits(); renderHisto();
-  toast('✅ Production enregistrée — « ' + produit.nom + ' »');
+  toast(perimesM.length ? '⚠️ « ' + produit.nom + ' » enregistrée — DLC dépassée : ' + perimesM.join(', ')
+                        : '✅ Production enregistrée — « ' + produit.nom + ' »');
+  if(perimesM.length) vibrer([80, 60, 80]);
   driveAutoJour(d);   // envoi automatique de la feuille PDF du jour sur Drive
 }
 function renderProdJour(){
@@ -1595,8 +1633,9 @@ function renderProdJour(){
     const row = document.createElement('div'); row.className = 'itemrow';
     const conserv = pr.dlc ? ' — ' + (pr.conservation==='congel' ? '🧊 congél.' : '❄️ frigo') +
       ', DLC ' + new Date(pr.dlc+'T12:00:00').toLocaleDateString('fr-FR') : '';
+    const per = ingredientsPerimes(pr, d, photos);
     row.innerHTML = `<div class="grow"><strong>${esc(pr.nom)}</strong>
-      <div class="rowhint">${pr.heure ? 'à ' + esc(pr.heure) + ' — ' : ''}${pr.ingredients.length} ingrédients, ${lies} relié${lies>1?'s':''} aux photos${conserv}${pr.refroidissement ? ' — ❄️ refroidi cellule' : ''}</div></div>`;
+      <div class="rowhint">${pr.heure ? 'à ' + esc(pr.heure) + ' — ' : ''}${pr.ingredients.length} ingrédients, ${lies} relié${lies>1?'s':''} aux photos${conserv}${pr.refroidissement ? ' — ❄️ refroidi cellule' : ''}</div>${per.length ? '<div class="alertePerime">⚠️ DLC dépassée : ' + esc(per.join(', ')) + '</div>' : ''}</div>`;
     const bDel = document.createElement('button'); bDel.className = 'ghost'; bDel.type = 'button';
     bDel.title = 'Supprimer cette production'; bDel.textContent = '✕';
     bDel.addEventListener('click', ()=>{
@@ -1786,8 +1825,26 @@ async function preparerDictee(){
   }
   return rows;
 }
+/* retour vocal et vibration : pratique les mains dans la pâte */
+let dicteeParVoix = false, annulerDerniereDictee = null;
+function vibrer(motif){ try{ navigator.vibrate && navigator.vibrate(motif); }catch(e){} }
+function parlerReponse(texte){
+  try{
+    if(!('speechSynthesis' in window) || !el('dicteeVoix').checked) return;
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(texte); u.lang = 'fr-FR'; u.rate = 1.08;
+    const v = speechSynthesis.getVoices().find(x=>/^fr/i.test(x.lang)); if(v) u.voice = v;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
 async function traiterDictee(){
   if(!el('dicteeTexte').value.trim()){ toast('Dites ou tapez d\'abord vos produits'); return; }
+  if(/^\s*(?:annule[rz]?|efface[rz]?|supprime[rz]?)(?:\s+(?:la|ma)?\s*(?:derni[eè]re\s*)?(?:dict[ée]e|prépa(?:ration)?|production)?)?\s*[.!]?\s*$/i.test(el('dicteeTexte').value)){
+    el('dicteeTexte').value = '';
+    if(annulerDerniereDictee){ annulerDerniereDictee(); parlerReponse(dicteeParVoix ? 'Dernière dictée annulée.' : ''); toast('↩️ Dernière dictée annulée'); }
+    else toast('Rien à annuler');
+    dicteeParVoix = false; return;
+  }
   el('dicteeInfo').textContent = '⏳ Analyse…';
   const rows = await preparerDictee();
   if(!rows.length){
@@ -1858,13 +1915,22 @@ async function enregistrerAuto(rows){
     try{ renderDlEntremets(); renderEntremetsJour(); renderSelComposant(); }catch(e){} renderResultatsDictee(); };
   rafraichir();
   const n = nbLignes;
+  const nbPerimes = jour(d).productions.filter(x=>!avantProd.includes(x)).reduce((t, x)=>t + ingredientsPerimes(x, d, photos).length, 0);
+  const noms = rows.map(r=>r.nom + (r.composants ? ', ' + r.composants.filter(c=>c.coche !== false).length + ' éléments' : ''));
+  if(dicteeParVoix) parlerReponse((n > 1 ? n + ' lignes créées : ' : 'Créé : ') + noms.join(', ') +
+    (aCompleter ? '. ' + aCompleter + ' sans ingrédients, à compléter.' : '.') + (nbPerimes ? ' Attention, ' + nbPerimes + ' ingrédient' + (nbPerimes > 1 ? 's' : '') + ' avec une DLC dépassée.' : ''));
+  dicteeParVoix = false;
+  vibrer(nbPerimes ? [80, 60, 80] : 40);
   el('dicteeInfo').textContent = '✅ ' + n + ' ligne' + (n>1?'s':'') + ' de production créée' + (n>1?'s':'') + ' pour le ' + dateCourt(d).replace(/\.$/, '') +
-    (aCompleter ? ' — ' + aCompleter + ' sans ingrédients trouvés, à compléter ci-dessous.' : '.');
-  annulable('✅ ' + n + ' ligne' + (n>1?'s':'') + ' créée' + (n>1?'s':''), ()=>{
+    (aCompleter ? ' — ' + aCompleter + ' sans ingrédients trouvés, à compléter ci-dessous.' : '.') +
+    (nbPerimes ? ' ⚠️ ' + nbPerimes + ' ingrédient' + (nbPerimes > 1 ? 's' : '') + ' avec DLC dépassée (voir en rouge).' : '');
+  annulerDerniereDictee = ()=>{ annulerDerniereDictee = null; restaurerDictee(); };
+  const restaurerDictee = ()=>{
     jour(d).productions = avantProd; produits = avantLib; entremetsLib = avantEnt; save(); saveEntremetsLib();
     dicteeCrees = []; rafraichir();
     el('dicteeInfo').textContent = 'Dictée annulée.';
-  });
+  };
+  annulable('✅ ' + n + ' ligne' + (n>1?'s':'') + ' créée' + (n>1?'s':''), ()=>{ annulerDerniereDictee = null; restaurerDictee(); });
   driveAutoJour(d);
 }
 /* récapitulatif de ce qui vient d'être créé ; chaque élément sur sa ligne,
@@ -1879,6 +1945,8 @@ function blocResultat(pr, c, d){
     (pr.refroidissement ? ' · refroidi cellule' : '') + (pr.ingredients.length
       ? ' · ' + pr.ingredients.length + ' ingrédients (' + lies + ' reliés aux photos) : ' + esc(pr.ingredients.map(i=>i.nom).slice(0,8).join(', ')) + (pr.ingredients.length > 8 ? '…' : '')
       : '') + '</div>';
+  const per = ingredientsPerimes(pr, d, photosEffectives(d));
+  if(per.length) bloc.insertAdjacentHTML('beforeend', '<div class="alertePerime">⚠️ DLC dépassée : ' + esc(per.join(', ')) + '</div>');
   if(!pr.ingredients.length){
     const ta = document.createElement('textarea'); ta.rows = 3; ta.placeholder = 'Ingrédients, un par ligne'; ta.style.marginTop = '6px';
     const bt = document.createElement('button'); bt.type = 'button'; bt.className = 'small'; bt.textContent = '💾 Enregistrer les ingrédients'; bt.style.marginTop = '6px';
@@ -2013,7 +2081,7 @@ function basculerMicro(){
     if(recoActive){ base = zone.value ? zone.value.trim() + ', ' : ''; try{ reco.start(); return; }catch(e){ recoActive = false; } }
     clearTimeout(recoSilence);
     el('btnMicro').textContent = '🎤 Parler'; el('btnMicro').classList.remove('rec');
-    if(zone.value.trim()) traiterDictee();
+    if(zone.value.trim()){ dicteeParVoix = true; traiterDictee(); }
   };
   try{ reco.start(); recoActive = true; el('btnMicro').textContent = '⏹ J\'ai fini'; el('btnMicro').classList.add('rec'); el('dicteeInfo').textContent = '🎤 Je vous écoute… (arrêt automatique après un silence)'; }
   catch(e){ toast('Impossible de démarrer le micro'); }
@@ -3280,6 +3348,16 @@ document.addEventListener('DOMContentLoaded', async ()=>{
   el('btnMicro').addEventListener('click', basculerMicro);
   el('btnAnalyserDictee').addEventListener('click', traiterDictee);
   try{ el('dicteeRelire').checked = localStorage.getItem('trac_dictee_relire') === '1'; }catch(e){}
+  document.querySelectorAll('.card > p.hint').forEach(p=>{
+    if(p.textContent.trim().length < 170) return;
+    p.classList.add('repli');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'suite'; b.textContent = 'Lire la suite ▾';
+    b.addEventListener('click', ()=>{ const ouvert = p.classList.toggle('repli'); b.textContent = ouvert ? 'Lire la suite ▾' : 'Réduire ▴'; });
+    p.after(b);
+  });
+  try{ el('dicteeVoix').checked = localStorage.getItem('trac_dictee_voix') !== '0'; }catch(e){}
+  el('dicteeVoix').addEventListener('change', ()=>{ try{ localStorage.setItem('trac_dictee_voix', el('dicteeVoix').checked ? '1' : '0'); }catch(e){} });
+  if(!('speechSynthesis' in window)) el('dicteeVoix').closest('label').hidden = true;
   el('dicteeRelire').addEventListener('change', ()=>{ try{ localStorage.setItem('trac_dictee_relire', el('dicteeRelire').checked ? '1' : '0'); }catch(e){} });
   el('btnEnregistrerDictee').addEventListener('click', enregistrerDictee);
   el('btnEffacerDictee').addEventListener('click', ()=>{ el('dicteeTexte').value=''; dicteeRows=[]; dicteeCrees=[]; el('dicteeInfo').textContent=''; renderDicteeRows(); renderResultatsDictee(); });
